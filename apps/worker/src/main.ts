@@ -12,8 +12,16 @@ import {
 } from '@pulsedesk/db';
 import { QUEUE_NAMES, type QueueName } from '@pulsedesk/shared';
 import { Emitter } from '@socket.io/redis-emitter';
-import { Worker, type Job } from 'bullmq';
+import { Queue, Worker, type Job } from 'bullmq';
 import pino from 'pino';
+import {
+  type SlaMonitorJobData,
+  type WebhookDispatchJobData,
+  type WebhookIngestJobData,
+  handleSlaMonitor,
+  handleWebhookDispatch,
+  handleWebhookIngest,
+} from './handlers/webhooks.handler.js';
 
 const logger = pino({
   name: 'pulsedesk-worker',
@@ -30,7 +38,9 @@ const ACTIVE_QUEUES: readonly QueueName[] = [
   QUEUE_NAMES.TENANT_ERASURE,
 ];
 
-async function handleTenantErasure(job: Job<{ tenantId: string; requestedBy: string; correlationId: string }>) {
+async function handleTenantErasure(
+  job: Job<{ tenantId: string; requestedBy: string; correlationId: string }>,
+) {
   const { tenantId, requestedBy, correlationId } = job.data;
   const mongoUri = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/pulsedesk';
   await connectMongo(mongoUri);
@@ -66,17 +76,35 @@ async function bootstrap(): Promise<void> {
   const connection = createRedisClient(redisUrl);
   const emitter = new Emitter(connection);
 
+  const aiTriageQueue = new Queue(QUEUE_NAMES.AI_TRIAGE, { connection });
+  const slaQueue = new Queue(QUEUE_NAMES.SLA_MONITOR, { connection });
+  const dispatchQueue = new Queue(QUEUE_NAMES.WEBHOOK_DISPATCH, { connection });
+  const dlqQueue = new Queue(QUEUE_NAMES.WEBHOOK_DLQ, { connection });
+
   const workers = ACTIVE_QUEUES.map((queueName) => {
     const worker = new Worker(
       queueName,
       async (job: Job) => {
-        if (queueName === QUEUE_NAMES.TENANT_ERASURE) {
-          return handleTenantErasure(
-            job as Job<{ tenantId: string; requestedBy: string; correlationId: string }>,
-          );
+        switch (queueName) {
+          case QUEUE_NAMES.WEBHOOK_INGEST:
+            return handleWebhookIngest(job as Job<WebhookIngestJobData>, {
+              emitter,
+              aiTriageQueue,
+              slaQueue,
+              dispatchQueue,
+            });
+          case QUEUE_NAMES.WEBHOOK_DISPATCH:
+            return handleWebhookDispatch(job as Job<WebhookDispatchJobData>, dlqQueue);
+          case QUEUE_NAMES.SLA_MONITOR:
+            return handleSlaMonitor(job as Job<SlaMonitorJobData>, emitter);
+          case QUEUE_NAMES.TENANT_ERASURE:
+            return handleTenantErasure(
+              job as Job<{ tenantId: string; requestedBy: string; correlationId: string }>,
+            );
+          default:
+            logger.info({ queueName, jobId: job.id, name: job.name }, 'Processed BullMQ job');
+            return { processed: true, queueName, jobId: job.id };
         }
-        logger.info({ queueName, jobId: job.id, name: job.name }, 'Processing BullMQ job');
-        return { processed: true, queueName, jobId: job.id };
       },
       { connection },
     );
@@ -88,15 +116,20 @@ async function bootstrap(): Promise<void> {
     return worker;
   });
 
-  logger.info(
-    { queues: ACTIVE_QUEUES, emitterReady: Boolean(emitter) },
-    'PulseDesk AI Worker started',
-  );
+  logger.info({ queues: ACTIVE_QUEUES }, 'PulseDesk AI Worker started');
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Shutting down PulseDesk AI Worker');
     await Promise.all(workers.map((w) => w.close()));
-    await Promise.allSettled([connection.quit(), disconnectMongo(), disconnectPrisma()]);
+    await Promise.allSettled([
+      aiTriageQueue.close(),
+      slaQueue.close(),
+      dispatchQueue.close(),
+      dlqQueue.close(),
+      connection.quit(),
+      disconnectMongo(),
+      disconnectPrisma(),
+    ]);
     process.exit(0);
   };
 

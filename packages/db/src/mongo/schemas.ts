@@ -118,11 +118,37 @@ telemetryEventSchema.index({ tenantId: 1, createdAt: -1 });
 telemetryEventSchema.index({ tenantId: 1, service: 1, createdAt: -1 });
 telemetryEventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+const webhookDeliverySchema = new Schema(
+  {
+    tenantId: { type: String, required: true },
+    endpointId: { type: String, required: true },
+    eventType: { type: String, required: true },
+    payload: { type: Schema.Types.Mixed, required: true },
+    status: {
+      type: String,
+      enum: ['QUEUED', 'DELIVERED', 'FAILED_RETRYING', 'DEAD_LETTERED'],
+      default: 'QUEUED',
+      required: true,
+    },
+    attemptCount: { type: Number, default: 0, required: true },
+    httpStatus: { type: Number },
+    lastError: { type: String },
+    deliveredAt: { type: Date },
+    createdAt: { type: Date, default: Date.now, required: true },
+    expiresAt: { type: Date, required: true },
+  },
+  { collection: 'webhook_deliveries' },
+);
+webhookDeliverySchema.plugin(tenantScopePlugin);
+webhookDeliverySchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+webhookDeliverySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export type WebhookEventDoc = InferSchemaType<typeof webhookEventSchema>;
 export type KbChunkDoc = InferSchemaType<typeof kbChunkSchema>;
 export type AiRunAuditDoc = InferSchemaType<typeof aiRunAuditSchema>;
 export type AuditLogDoc = InferSchemaType<typeof auditLogSchema>;
 export type TelemetryEventDoc = InferSchemaType<typeof telemetryEventSchema>;
+export type WebhookDeliveryDoc = InferSchemaType<typeof webhookDeliverySchema>;
 
 export const WebhookEventModel: Model<WebhookEventDoc> =
   (mongoose.models.WebhookEvent as Model<WebhookEventDoc> | undefined) ??
@@ -143,6 +169,10 @@ export const AuditLogModel: Model<AuditLogDoc> =
 export const TelemetryEventModel: Model<TelemetryEventDoc> =
   (mongoose.models.TelemetryEvent as Model<TelemetryEventDoc> | undefined) ??
   mongoose.model<TelemetryEventDoc>('TelemetryEvent', telemetryEventSchema);
+
+export const WebhookDeliveryModel: Model<WebhookDeliveryDoc> =
+  (mongoose.models.WebhookDelivery as Model<WebhookDeliveryDoc> | undefined) ??
+  mongoose.model<WebhookDeliveryDoc>('WebhookDelivery', webhookDeliverySchema);
 
 export async function connectMongo(uri: string): Promise<typeof mongoose> {
   if (mongoose.connection.readyState === 1) {

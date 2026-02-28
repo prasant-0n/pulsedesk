@@ -11,6 +11,7 @@ import { ProblemDetailsSchema } from './schemas/problem-details.js';
 import { IngestTelemetryDtoSchema, TelemetryOverviewQuerySchema } from './schemas/telemetry.js';
 import { CreateTicketDtoSchema, ListTicketsQuerySchema, UpdateTicketDtoSchema } from './schemas/tickets.js';
 import { TriageDecisionSchema } from './schemas/triage.js';
+import { CreateWebhookEndpointDtoSchema, WebhookSourceSchema } from './schemas/webhooks.js';
 
 export function buildOpenApiDocument(): Record<string, unknown> {
   const registry = new OpenAPIRegistry();
@@ -150,6 +151,45 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     summary: 'List immutable tenant audit logs',
     request: { query: AuditLogsQuerySchema },
     responses: { 200: { description: 'Paginated audit logs' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/webhooks/inbound/{source}',
+    summary: 'Pre-parse HMAC-SHA256 inbound webhook ingress (256kb limit)',
+    request: { params: z.object({ source: WebhookSourceSchema }) },
+    responses: {
+      202: { description: 'Webhook queued for async normalization' },
+      200: { description: 'Deduplicated retry' },
+      401: { description: 'Invalid HMAC signature' },
+      413: { description: 'Payload exceeds 256kb limit' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/webhooks',
+    security: [{ bearerAuth: [] }],
+    summary: 'List tenant outbound webhook endpoints (secrets masked)',
+    responses: { 200: { description: 'Paginated webhook endpoints' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/webhooks',
+    security: [{ bearerAuth: [] }],
+    summary: 'Register SSRF-validated outbound HTTPS webhook endpoint',
+    request: { body: { content: { 'application/json': { schema: CreateWebhookEndpointDtoSchema } } } },
+    responses: { 201: { description: 'Created endpoint with one-time signing secret' }, 422: { description: 'SSRF blocked' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/webhooks/deliveries/{id}/replay',
+    security: [{ bearerAuth: [] }],
+    summary: 'Replay a DEAD_LETTERED webhook delivery',
+    request: { params: z.object({ id: z.string() }) },
+    responses: { 202: { description: 'Delivery re-enqueued' } },
   });
 
   const generator = new OpenApiGeneratorV31(registry.definitions);

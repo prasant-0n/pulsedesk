@@ -4,10 +4,11 @@ import { HealthService } from './health/health.service.js';
 import { InfraModule } from './infra/infra.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { OpenApiController } from './modules/docs/openapi.controller.js';
-import { AiTriageModule, KnowledgeModule, WebhooksModule } from './modules/domain.modules.js';
+import { AiTriageModule, KnowledgeModule } from './modules/domain.modules.js';
 import { SecurityModule } from './modules/security/security.module.js';
 import { TelemetryModule } from './modules/telemetry/telemetry.module.js';
 import { TicketsModule } from './modules/tickets/tickets.module.js';
+import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 
 @Module({
   imports: [
