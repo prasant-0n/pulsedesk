@@ -1,4 +1,42 @@
+import {
+  chunkMarkdownDocument,
+  computeDeterministicEmbedding,
+} from '@pulsedesk/shared';
+import { KbChunkModel, connectMongo, disconnectMongo } from './mongo/schemas.js';
 import { disconnectPrisma, getPrismaClient, withTenantTransaction } from './postgres.js';
+
+const DEMO_KB_DOCS = [
+  {
+    docId: 'doc_sla_2026',
+    title: 'Enterprise SLA Credits & Billing Refund Policy',
+    category: 'billing',
+    visibility: 'internal',
+    content: `# SLA Credits
+Enterprise plans carry a 99.9% monthly uptime guarantee. Verified duplicate settlements or SLA breaches qualify for a 10% service credit processed within 3 business days.
+
+## Duplicate Charges
+When a duplicate charge is reported on a Stripe or Razorpay settlement, agents must verify the charge ID and escalate to Finance Operations for manual ledger reconciliation. Never promise instant card refunds without Finance approval.`,
+  },
+  {
+    docId: 'doc_webhook_hmac',
+    title: 'Webhook HMAC-SHA256 Verification & Replay Guide',
+    category: 'technical_bug',
+    visibility: 'public',
+    content: `# Error ERR_WEBHOOK_401
+If inbound webhooks fail with ERR_WEBHOOK_401, verify that the signature header uses raw request bytes formatted as t=<unix_seconds>,v1=<hmac_sha256_hex> and that clock skew is within 300 seconds.
+
+## Secret Rotation
+Dual-key overlap allows both active and previous signing secrets during a 24-hour rotation grace window.`,
+  },
+  {
+    docId: 'doc_security_escalation',
+    title: 'Security Incident & Credential Exposure Runbook',
+    category: 'security_incident',
+    visibility: 'internal',
+    content: `# Credential Exposure
+Any report of leaked API keys, JWTs, or unauthorized tenant access must be classified as security_incident and escalated immediately to the Security Response queue. Do not enable automated replies.`,
+  },
+] as const;
 
 async function main(): Promise<void> {
   const prisma = getPrismaClient();
@@ -69,7 +107,43 @@ async function main(): Promise<void> {
     }
   });
 
-  console.log(`Seeded demo tenant "${tenant.slug}" (${tenant.id})`);
+  const mongoUri = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/pulsedesk';
+  await connectMongo(mongoUri);
+
+  for (const doc of DEMO_KB_DOCS) {
+    const existing = await KbChunkModel.countDocuments({
+      tenantId: tenant.id,
+      docId: doc.docId,
+      status: 'published',
+    });
+    if (existing === 0) {
+      const chunks = chunkMarkdownDocument({
+        tenantId: tenant.id,
+        docId: doc.docId,
+        title: doc.title,
+        content: doc.content,
+      });
+      await KbChunkModel.insertMany(
+        chunks.map((c) => ({
+          tenantId: tenant.id,
+          docId: doc.docId,
+          title: doc.title,
+          sectionPath: c.sectionPath,
+          category: doc.category,
+          visibility: doc.visibility,
+          status: 'published',
+          version: 1,
+          chunkIndex: c.chunkIndex,
+          chunkHash: c.chunkHash,
+          content: c.content,
+          embedding: computeDeterministicEmbedding(c.content),
+          updatedAt: new Date(),
+        })),
+      );
+    }
+  }
+
+  console.log(`Seeded demo tenant "${tenant.slug}" (${tenant.id}) + KB runbooks`);
 }
 
 main()
@@ -78,5 +152,5 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await disconnectPrisma();
+    await Promise.allSettled([disconnectPrisma(), disconnectMongo()]);
   });

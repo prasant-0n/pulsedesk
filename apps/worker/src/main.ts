@@ -15,6 +15,14 @@ import { Emitter } from '@socket.io/redis-emitter';
 import { Queue, Worker, type Job } from 'bullmq';
 import pino from 'pino';
 import {
+  type AiTriageJobData,
+  type KbIndexingJobData,
+  type NotificationDispatchJobData,
+  handleAiTriage,
+  handleKbIndexing,
+  handleNotificationDispatch,
+} from './handlers/ai.handler.js';
+import {
   type SlaMonitorJobData,
   type WebhookDispatchJobData,
   type WebhookIngestJobData,
@@ -80,6 +88,7 @@ async function bootstrap(): Promise<void> {
   const slaQueue = new Queue(QUEUE_NAMES.SLA_MONITOR, { connection });
   const dispatchQueue = new Queue(QUEUE_NAMES.WEBHOOK_DISPATCH, { connection });
   const dlqQueue = new Queue(QUEUE_NAMES.WEBHOOK_DLQ, { connection });
+  const notificationQueue = new Queue(QUEUE_NAMES.NOTIFICATION_DISPATCH, { connection });
 
   const workers = ACTIVE_QUEUES.map((queueName) => {
     const worker = new Worker(
@@ -93,6 +102,19 @@ async function bootstrap(): Promise<void> {
               slaQueue,
               dispatchQueue,
             });
+          case QUEUE_NAMES.AI_TRIAGE:
+            return handleAiTriage(job as Job<AiTriageJobData>, {
+              redis: connection,
+              emitter,
+              notificationQueue,
+            });
+          case QUEUE_NAMES.KB_INDEXING:
+            return handleKbIndexing(job as Job<KbIndexingJobData>, connection);
+          case QUEUE_NAMES.NOTIFICATION_DISPATCH:
+            return handleNotificationDispatch(
+              job as Job<NotificationDispatchJobData>,
+              emitter,
+            );
           case QUEUE_NAMES.WEBHOOK_DISPATCH:
             return handleWebhookDispatch(job as Job<WebhookDispatchJobData>, dlqQueue);
           case QUEUE_NAMES.SLA_MONITOR:
@@ -101,9 +123,6 @@ async function bootstrap(): Promise<void> {
             return handleTenantErasure(
               job as Job<{ tenantId: string; requestedBy: string; correlationId: string }>,
             );
-          default:
-            logger.info({ queueName, jobId: job.id, name: job.name }, 'Processed BullMQ job');
-            return { processed: true, queueName, jobId: job.id };
         }
       },
       { connection },
@@ -126,6 +145,7 @@ async function bootstrap(): Promise<void> {
       slaQueue.close(),
       dispatchQueue.close(),
       dlqQueue.close(),
+      notificationQueue.close(),
       connection.quit(),
       disconnectMongo(),
       disconnectPrisma(),

@@ -12,6 +12,7 @@ import { IngestTelemetryDtoSchema, TelemetryOverviewQuerySchema } from './schema
 import { CreateTicketDtoSchema, ListTicketsQuerySchema, UpdateTicketDtoSchema } from './schemas/tickets.js';
 import { TriageDecisionSchema } from './schemas/triage.js';
 import { CreateWebhookEndpointDtoSchema, WebhookSourceSchema } from './schemas/webhooks.js';
+import { CreateKbDocumentDtoSchema, KbSearchDebugDtoSchema } from './ai/chunker.js';
 
 export function buildOpenApiDocument(): Record<string, unknown> {
   const registry = new OpenAPIRegistry();
@@ -190,6 +191,41 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     summary: 'Replay a DEAD_LETTERED webhook delivery',
     request: { params: z.object({ id: z.string() }) },
     responses: { 202: { description: 'Delivery re-enqueued' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/kb/documents',
+    security: [{ bearerAuth: [] }],
+    summary: 'Upload Markdown/runbook KB document for async atomic chunking & indexing',
+    request: { body: { content: { 'application/json': { schema: CreateKbDocumentDtoSchema } } } },
+    responses: { 202: { description: 'Indexing job queued' } },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/kb/documents',
+    security: [{ bearerAuth: [] }],
+    summary: 'List published KB documents for tenant',
+    responses: { 200: { description: 'Published KB documents' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/kb/search-debug',
+    security: [{ bearerAuth: [] }],
+    summary: 'Inspect hybrid Vector + BM25 RRF retrieval scores',
+    request: { body: { content: { 'application/json': { schema: KbSearchDebugDtoSchema } } } },
+    responses: { 200: { description: 'Top matched chunks with RRF scores' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/tenants/{tenantId}/tickets/{ticketId}/ai-triage/stream',
+    security: [{ bearerAuth: [] }],
+    summary: 'Stream real-time SSE AI Triage Copilot stages, tokens, and validated decision',
+    request: { params: z.object({ tenantId: z.string().uuid(), ticketId: z.string().uuid() }) },
+    responses: { 200: { description: 'text/event-stream SSE frames' } },
   });
 
   const generator = new OpenApiGeneratorV31(registry.definitions);

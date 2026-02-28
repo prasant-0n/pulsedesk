@@ -24,6 +24,7 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
+    "test:ai-evals": "vitest run tests/ai-evals",
     "test:watch": "vitest",
     "db:generate": "npm run db:generate --workspace=@pulsedesk/db",
     "db:migrate": "npm run db:migrate --workspace=@pulsedesk/db",

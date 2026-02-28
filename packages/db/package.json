@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
+    "@pulsedesk/shared": "*",
     "ioredis": "^5.6.1",
     "mongoose": "^8.15.0"
   },
