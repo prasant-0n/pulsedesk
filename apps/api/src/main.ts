@@ -8,6 +8,7 @@ import pino from 'pino';
 import { AppModule } from './app.module.js';
 import { correlationMiddleware } from './common/correlation.middleware.js';
 import { ProblemDetailsFilter } from './common/problem-details.filter.js';
+import { RedisIoAdapter } from './modules/realtime/redis-io.adapter.js';
 
 const logger = pino({
   name: 'pulsedesk-api',
@@ -68,6 +69,11 @@ async function bootstrap(): Promise<void> {
   });
 
   app.useGlobalFilters(new ProblemDetailsFilter());
+
+  const redisIoAdapter = new RedisIoAdapter(app);
+  await redisIoAdapter.connectToRedis();
+  app.useWebSocketAdapter(redisIoAdapter);
+
   app.enableShutdownHooks();
 
   const port = Number(process.env.PORT ?? 4000);

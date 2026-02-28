@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
 
 @Injectable()
 export class MetricsService {
@@ -7,6 +7,7 @@ export class MetricsService {
   readonly authRefreshReuseDetectedTotal: Counter<string>;
   readonly httpRequestsTotal: Counter<string>;
   readonly httpRequestDurationSeconds: Histogram<string>;
+  readonly wsActiveConnections: Gauge<string>;
 
   constructor() {
     collectDefaultMetrics({ register: this.registry, prefix: 'pulsedesk_' });
@@ -29,6 +30,12 @@ export class MetricsService {
       help: 'HTTP request duration in seconds',
       labelNames: ['method', 'route', 'status'],
       buckets: [0.005, 0.015, 0.05, 0.1, 0.2, 0.5, 1, 2.5],
+      registers: [this.registry],
+    });
+
+    this.wsActiveConnections = new Gauge({
+      name: 'pulsedesk_ws_active_connections',
+      help: 'Active Socket.io WebSocket connections',
       registers: [this.registry],
     });
   }
