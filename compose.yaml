@@ -5,8 +5,9 @@ services:
       POSTGRES_USER: pulsedesk
       POSTGRES_PASSWORD: pulsedesk_dev_pw
       POSTGRES_DB: pulsedesk
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5437:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,15 +19,16 @@ services:
   pgbouncer:
     image: edoburu/pgbouncer:latest
     environment:
-      DB_USER: pulsedesk
-      DB_PASSWORD: pulsedesk_dev_pw
+      DB_USER: pulsedesk_app
+      DB_PASSWORD: pulsedesk_app_pw
       DB_HOST: postgres
       DB_NAME: pulsedesk
+      AUTH_TYPE: scram-sha-256
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 200
       DEFAULT_POOL_SIZE: 25
     ports:
-      - "6432:5432"
+      - "127.0.0.1:6432:5432"
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,7 +49,7 @@ services:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6381:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -63,7 +65,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: postgresql://pulsedesk:pulsedesk_dev_pw@pgbouncer:5432/pulsedesk?pgbouncer=true&connection_limit=10
+      DATABASE_URL: postgresql://pulsedesk_app:pulsedesk_app_pw@pgbouncer:5432/pulsedesk?pgbouncer=true&connection_limit=10
       DIRECT_DATABASE_URL: postgresql://pulsedesk:pulsedesk_dev_pw@postgres:5432/pulsedesk
       MONGODB_URI: mongodb://mongo:27017/pulsedesk
       MONGODB_ATLAS_SEARCH_ENABLED: "false"
@@ -85,7 +87,7 @@ services:
       dockerfile: infra/docker/Dockerfile.worker
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://pulsedesk:pulsedesk_dev_pw@pgbouncer:5432/pulsedesk?pgbouncer=true&connection_limit=10
+      DATABASE_URL: postgresql://pulsedesk_app:pulsedesk_app_pw@pgbouncer:5432/pulsedesk?pgbouncer=true&connection_limit=10
       DIRECT_DATABASE_URL: postgresql://pulsedesk:pulsedesk_dev_pw@postgres:5432/pulsedesk
       MONGODB_URI: mongodb://mongo:27017/pulsedesk
       MONGODB_ATLAS_SEARCH_ENABLED: "false"

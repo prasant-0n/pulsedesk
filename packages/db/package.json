@@ -15,8 +15,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
-    "db:seed": "node --experimental-strip-types src/seed.ts",
+    "db:migrate": "node --env-file-if-exists=../../.env -e \"import('node:child_process').then(({execFileSync}) => execFileSync('npx', ['prisma', 'migrate', 'deploy'], {stdio: 'inherit'}))\"",
+    "db:seed": "npm run build && node --env-file-if-exists=../../.env dist/seed.js",
     "clean": "rm -rf dist"
   },
   "dependencies": {

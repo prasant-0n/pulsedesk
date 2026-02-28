@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { HealthController } from './health/health.controller.js';
+import { HealthService } from './health/health.service.js';
 import {
   AiTriageModule,
   AuthModule,
@@ -19,5 +20,6 @@ import {
     TelemetryModule,
   ],
   controllers: [HealthController],
+  providers: [HealthService],
 })
 export class AppModule {}
