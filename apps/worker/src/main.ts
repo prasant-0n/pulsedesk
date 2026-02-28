@@ -1,4 +1,15 @@
-import { createRedisClient } from '@pulsedesk/db';
+import { createHash } from 'node:crypto';
+import {
+  AiRunAuditModel,
+  AuditLogModel,
+  KbChunkModel,
+  WebhookEventModel,
+  connectMongo,
+  createRedisClient,
+  disconnectMongo,
+  disconnectPrisma,
+  getPrismaClient,
+} from '@pulsedesk/db';
 import { QUEUE_NAMES, type QueueName } from '@pulsedesk/shared';
 import { Emitter } from '@socket.io/redis-emitter';
 import { Worker, type Job } from 'bullmq';
@@ -19,8 +30,39 @@ const ACTIVE_QUEUES: readonly QueueName[] = [
   QUEUE_NAMES.TENANT_ERASURE,
 ];
 
+async function handleTenantErasure(job: Job<{ tenantId: string; requestedBy: string; correlationId: string }>) {
+  const { tenantId, requestedBy, correlationId } = job.data;
+  const mongoUri = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/pulsedesk';
+  await connectMongo(mongoUri);
+
+  await Promise.all([
+    KbChunkModel.deleteMany({ tenantId }),
+    WebhookEventModel.deleteMany({ tenantId }),
+    AiRunAuditModel.deleteMany({ tenantId }),
+  ]);
+
+  const prisma = getPrismaClient();
+  await prisma.tenant.deleteMany({ where: { id: tenantId } });
+
+  const actorHash = createHash('sha256').update(requestedBy).digest('hex');
+  await AuditLogModel.create({
+    tenantId,
+    actorType: 'SYSTEM',
+    actorId: actorHash,
+    action: 'tenant.erasure_completed',
+    resourceType: 'tenant',
+    resourceId: tenantId,
+    correlationId,
+    createdAt: new Date(),
+    expiresAt: new Date(Date.now() + 365 * 86_400_000),
+  });
+
+  logger.info({ tenantId, jobId: job.id }, 'Completed GDPR tenant erasure');
+  return { erased: true, tenantId };
+}
+
 async function bootstrap(): Promise<void> {
-  const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
+  const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6381';
   const connection = createRedisClient(redisUrl);
   const emitter = new Emitter(connection);
 
@@ -28,6 +70,11 @@ async function bootstrap(): Promise<void> {
     const worker = new Worker(
       queueName,
       async (job: Job) => {
+        if (queueName === QUEUE_NAMES.TENANT_ERASURE) {
+          return handleTenantErasure(
+            job as Job<{ tenantId: string; requestedBy: string; correlationId: string }>,
+          );
+        }
         logger.info({ queueName, jobId: job.id, name: job.name }, 'Processing BullMQ job');
         return { processed: true, queueName, jobId: job.id };
       },
@@ -49,7 +96,7 @@ async function bootstrap(): Promise<void> {
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Shutting down PulseDesk AI Worker');
     await Promise.all(workers.map((w) => w.close()));
-    await connection.quit();
+    await Promise.allSettled([connection.quit(), disconnectMongo(), disconnectPrisma()]);
     process.exit(0);
   };
 

@@ -9,15 +9,15 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { Registry, collectDefaultMetrics } from 'prom-client';
+import { MetricsService } from '../common/metrics.service.js';
 import { HealthService } from './health.service.js';
-
-const metricsRegistry = new Registry();
-collectDefaultMetrics({ register: metricsRegistry, prefix: 'pulsedesk_' });
 
 @Controller()
 export class HealthController {
-  constructor(@Inject(HealthService) private readonly healthService: HealthService) {}
+  constructor(
+    @Inject(HealthService) private readonly healthService: HealthService,
+    @Inject(MetricsService) private readonly metricsService: MetricsService,
+  ) {}
 
   @Get('api/v1/health/live')
   @HttpCode(HttpStatus.OK)
@@ -44,8 +44,9 @@ export class HealthController {
   }
 
   @Get('metrics')
-  @Header('Content-Type', metricsRegistry.contentType)
+  @HttpCode(HttpStatus.OK)
+  @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
   async metrics(@Res() res: Response): Promise<void> {
-    res.send(await metricsRegistry.metrics());
+    res.send(await this.metricsService.registry.metrics());
   }
 }

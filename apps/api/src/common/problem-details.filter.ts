@@ -23,6 +23,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     let detail = 'An unexpected error occurred.';
     let code = 'INTERNAL_ERROR';
     let slug = 'internal-error';
+    let retryAfterSec: number | null = null;
+    let validationErrors: Array<{ path: string; message: string; code?: string }> = [];
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -33,6 +35,17 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         const record = body as Record<string, unknown>;
         detail = typeof record.message === 'string' ? record.message : detail;
         code = typeof record.code === 'string' ? record.code : `HTTP_${status}`;
+        if (typeof record.retryAfterSec === 'number') {
+          retryAfterSec = record.retryAfterSec;
+          response.setHeader('Retry-After', String(retryAfterSec));
+        }
+        if (Array.isArray(record.validationErrors)) {
+          validationErrors = record.validationErrors as Array<{
+            path: string;
+            message: string;
+            code?: string;
+          }>;
+        }
       }
       title = exception.name.replace(/Exception$/, '');
       slug = code.toLowerCase().replace(/_/g, '-');
@@ -45,6 +58,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       code,
       slug,
       correlationId,
+      retryAfterSec,
+      validationErrors,
     });
 
     response.status(status).type('application/problem+json').json(problem);

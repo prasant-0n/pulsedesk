@@ -1,8 +1,10 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import pino from 'pino';
 import { AppModule } from './app.module.js';
+import { correlationMiddleware } from './common/correlation.middleware.js';
 import { ProblemDetailsFilter } from './common/problem-details.filter.js';
 
 const logger = pino({
@@ -18,6 +20,8 @@ async function bootstrap(): Promise<void> {
   });
 
   app.use(helmet());
+  app.use(cookieParser(process.env.COOKIE_SECRET));
+  app.use(correlationMiddleware);
 
   const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
     .split(',')
