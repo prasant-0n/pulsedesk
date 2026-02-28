@@ -13,7 +13,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm run dev --workspace=@pulsedesk/api",
     "dev:worker": "npm run dev --workspace=@pulsedesk/worker",
     "dev:web": "npm run dev --workspace=@pulsedesk/web",

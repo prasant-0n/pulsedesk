@@ -20,7 +20,11 @@ export default function HomePage() {
       const session = await startDemoSession();
       router.push(`/t/${session.tenant.slug}/overview`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : 'Unable to reach PulseDesk API.');
+      setError(
+        err instanceof ApiError
+          ? err.detail
+          : `Unable to reach PulseDesk API at ${API_BASE}. Ensure the API server is running (npm run dev).`,
+      );
     } finally {
       setLoading(false);
     }
