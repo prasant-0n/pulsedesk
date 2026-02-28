@@ -180,6 +180,59 @@ export class OpenAiLlmProvider implements LlmProvider {
   }
 }
 
+export class GeminiLlmProvider implements LlmProvider {
+  readonly name = 'gemini';
+  readonly model: string;
+
+  constructor(
+    private readonly apiKey: string,
+    model = process.env.LLM_MODEL ?? 'gemini-2.5-flash',
+  ) {
+    this.model = model;
+  }
+
+  async completeTriage(req: LlmCompletionRequest): Promise<LlmCompletionResponse> {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${encodeURIComponent(this.apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: req.prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+          },
+        }),
+        signal: req.signal ?? AbortSignal.timeout(15_000),
+      },
+    );
+
+    if (!resp.ok) {
+      throw new Error(`Gemini generateContent error: HTTP ${resp.status}`);
+    }
+
+    const data = (await resp.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+    };
+
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';
+    const promptTokens = data.usageMetadata?.promptTokenCount ?? estimateTokens(req.prompt);
+    const completionTokens =
+      data.usageMetadata?.candidatesTokenCount ?? estimateTokens(rawText);
+
+    return {
+      rawText,
+      model: this.model,
+      promptTokens,
+      completionTokens,
+      costUsd: Number((((promptTokens * 0.1) + (completionTokens * 0.4)) / 1_000_000).toFixed(6)),
+      fallbackUsed: false,
+    };
+  }
+}
+
 export class CircuitBreakerLlmWrapper {
   private failures: number[] = [];
   private state: 'CLOSED' | 'OPEN' | 'HALF_OPEN' = 'CLOSED';
@@ -234,6 +287,9 @@ export function createLlmProviderFromEnv(): CircuitBreakerLlmWrapper {
   const apiKey = process.env.LLM_API_KEY;
   if (provider === 'openai' && apiKey) {
     return new CircuitBreakerLlmWrapper(new OpenAiLlmProvider(apiKey));
+  }
+  if (provider === 'gemini' && apiKey) {
+    return new CircuitBreakerLlmWrapper(new GeminiLlmProvider(apiKey));
   }
   return new CircuitBreakerLlmWrapper(new MockLlmProvider());
 }

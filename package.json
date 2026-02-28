@@ -28,6 +28,7 @@
     "test:integration": "node --env-file-if-exists=.env ./node_modules/.bin/vitest run --config vitest.all.config.ts tests/integration",
     "test:realtime": "node --env-file-if-exists=.env ./node_modules/.bin/vitest run --config vitest.all.config.ts tests/realtime",
     "test:contract": "node --env-file-if-exists=.env ./node_modules/.bin/vitest run --config vitest.all.config.ts tests/contract",
+    "test:e2e": "playwright test",
     "test:all": "node --env-file-if-exists=.env ./node_modules/.bin/vitest run --config vitest.all.config.ts",
     "test:watch": "vitest",
     "db:generate": "npm run db:generate --workspace=@pulsedesk/db",
@@ -36,6 +37,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.15.0",
     "eslint": "^9.39.0",
     "eslint-config-prettier": "^10.1.0",

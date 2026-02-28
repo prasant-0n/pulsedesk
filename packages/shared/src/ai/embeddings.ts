@@ -83,11 +83,48 @@ export class OpenAiEmbeddingProvider implements EmbeddingProvider {
   }
 }
 
+export class GeminiEmbeddingProvider implements EmbeddingProvider {
+  readonly modelName: string;
+
+  constructor(
+    private readonly apiKey: string,
+    modelName = process.env.EMBEDDING_MODEL ?? 'text-embedding-004',
+  ) {
+    this.modelName = modelName;
+  }
+
+  async embedBatch(texts: string[], signal?: AbortSignal): Promise<number[][]> {
+    const requests = texts.map((text) => ({
+      model: `models/${this.modelName}`,
+      content: { parts: [{ text }] },
+      outputDimensionality: EMBEDDING_DIMS,
+    }));
+
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${this.modelName}:batchEmbedContents?key=${encodeURIComponent(this.apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requests }),
+        signal: signal ?? AbortSignal.timeout(10_000),
+      },
+    );
+    if (!resp.ok) {
+      throw new Error(`Gemini embeddings error: HTTP ${resp.status}`);
+    }
+    const data = (await resp.json()) as { embeddings: Array<{ values: number[] }> };
+    return data.embeddings.map((e) => e.values);
+  }
+}
+
 export function createEmbeddingProviderFromEnv(): EmbeddingProvider {
   const provider = (process.env.LLM_PROVIDER ?? 'mock').toLowerCase();
   const apiKey = process.env.LLM_API_KEY;
   if (provider === 'openai' && apiKey) {
     return new OpenAiEmbeddingProvider(apiKey);
+  }
+  if (provider === 'gemini' && apiKey) {
+    return new GeminiEmbeddingProvider(apiKey);
   }
   return new MockEmbeddingProvider();
 }
