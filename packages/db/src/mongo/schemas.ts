@@ -99,10 +99,30 @@ auditLogSchema.plugin(tenantScopePlugin);
 auditLogSchema.index({ tenantId: 1, resourceType: 1, resourceId: 1, createdAt: -1 });
 auditLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+const telemetryEventSchema = new Schema(
+  {
+    tenantId: { type: String, required: true },
+    source: { type: String, required: true },
+    service: { type: String, required: true },
+    level: { type: String, enum: ['debug', 'info', 'warn', 'error', 'fatal'], required: true },
+    latencyMs: { type: Number, required: true },
+    statusCode: { type: Number },
+    attributes: { type: Schema.Types.Mixed, default: {} },
+    createdAt: { type: Date, default: Date.now, required: true },
+    expiresAt: { type: Date, required: true },
+  },
+  { collection: 'telemetry_events' },
+);
+telemetryEventSchema.plugin(tenantScopePlugin);
+telemetryEventSchema.index({ tenantId: 1, createdAt: -1 });
+telemetryEventSchema.index({ tenantId: 1, service: 1, createdAt: -1 });
+telemetryEventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export type WebhookEventDoc = InferSchemaType<typeof webhookEventSchema>;
 export type KbChunkDoc = InferSchemaType<typeof kbChunkSchema>;
 export type AiRunAuditDoc = InferSchemaType<typeof aiRunAuditSchema>;
 export type AuditLogDoc = InferSchemaType<typeof auditLogSchema>;
+export type TelemetryEventDoc = InferSchemaType<typeof telemetryEventSchema>;
 
 export const WebhookEventModel: Model<WebhookEventDoc> =
   (mongoose.models.WebhookEvent as Model<WebhookEventDoc> | undefined) ??
@@ -119,6 +139,10 @@ export const AiRunAuditModel: Model<AiRunAuditDoc> =
 export const AuditLogModel: Model<AuditLogDoc> =
   (mongoose.models.AuditLog as Model<AuditLogDoc> | undefined) ??
   mongoose.model<AuditLogDoc>('AuditLog', auditLogSchema);
+
+export const TelemetryEventModel: Model<TelemetryEventDoc> =
+  (mongoose.models.TelemetryEvent as Model<TelemetryEventDoc> | undefined) ??
+  mongoose.model<TelemetryEventDoc>('TelemetryEvent', telemetryEventSchema);
 
 export async function connectMongo(uri: string): Promise<typeof mongoose> {
   if (mongoose.connection.readyState === 1) {

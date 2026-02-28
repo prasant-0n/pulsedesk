@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../zod.js';
 
 const CursorPayloadSchema = z.object({
   ts: z.string().datetime(),

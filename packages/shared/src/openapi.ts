@@ -1,0 +1,165 @@
+import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
+import { z } from './zod.js';
+import {
+  AuditLogsQuerySchema,
+  LoginDtoSchema,
+  LogoutDtoSchema,
+  OauthTokenDtoSchema,
+  UpdateMemberRoleDtoSchema,
+} from './schemas/auth.js';
+import { ProblemDetailsSchema } from './schemas/problem-details.js';
+import { IngestTelemetryDtoSchema, TelemetryOverviewQuerySchema } from './schemas/telemetry.js';
+import { CreateTicketDtoSchema, ListTicketsQuerySchema, UpdateTicketDtoSchema } from './schemas/tickets.js';
+import { TriageDecisionSchema } from './schemas/triage.js';
+
+export function buildOpenApiDocument(): Record<string, unknown> {
+  const registry = new OpenAPIRegistry();
+
+  registry.registerComponent('securitySchemes', 'bearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+  });
+
+  registry.register('ProblemDetails', ProblemDetailsSchema);
+  registry.register('TriageDecision', TriageDecisionSchema);
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/health/ready',
+    summary: 'Readiness probe for PostgreSQL, MongoDB, and Redis',
+    responses: {
+      200: { description: 'All dependencies ready' },
+      503: { description: 'One or more dependencies unavailable' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/login',
+    summary: 'Email + Argon2id password login with HttpOnly refresh cookie',
+    request: {
+      body: { content: { 'application/json': { schema: LoginDtoSchema } } },
+    },
+    responses: {
+      200: { description: 'Authenticated session' },
+      401: { description: 'Invalid credentials', content: { 'application/problem+json': { schema: ProblemDetailsSchema } } },
+      429: { description: 'Login rate limit exceeded' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/demo-login',
+    summary: 'One-click zero-signup fintech-ops-demo sandbox session',
+    responses: { 200: { description: 'Restricted 15m AGENT token' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/refresh',
+    summary: 'Rotate refresh cookie with family reuse detection',
+    responses: { 200: { description: 'Rotated access token' }, 401: { description: 'Token reuse detected' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/logout',
+    security: [{ bearerAuth: [] }],
+    summary: 'Revoke current or all user session families',
+    request: { body: { content: { 'application/json': { schema: LogoutDtoSchema } } } },
+    responses: { 204: { description: 'Logged out' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/oauth/token',
+    summary: 'OAuth2 M2M client_credentials token exchange',
+    request: { body: { content: { 'application/json': { schema: OauthTokenDtoSchema } } } },
+    responses: { 200: { description: 'M2M Bearer token' }, 403: { description: 'Insufficient scope' } },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/tickets',
+    security: [{ bearerAuth: [] }],
+    summary: 'List tenant tickets with keyset cursor and updatedAfter sync',
+    request: { query: ListTicketsQuerySchema },
+    responses: { 200: { description: 'Paginated tickets' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/tickets',
+    security: [{ bearerAuth: [] }],
+    summary: 'Create tenant ticket with Idempotency-Key deduplication',
+    request: { body: { content: { 'application/json': { schema: CreateTicketDtoSchema } } } },
+    responses: { 201: { description: 'Ticket created' }, 409: { description: 'Idempotency conflict' } },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/tickets/{id}',
+    security: [{ bearerAuth: [] }],
+    summary: 'Update ticket state/assignee/priority with If-Match optimistic locking',
+    request: {
+      params: z.object({ id: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateTicketDtoSchema } } },
+    },
+    responses: {
+      200: { description: 'Updated ticket' },
+      409: { description: 'Version conflict' },
+      422: { description: 'Invalid state transition' },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/telemetry/overview',
+    security: [{ bearerAuth: [] }],
+    summary: 'Aggregate latency, error budget, SLA risk, and AI deflection KPIs',
+    request: { query: TelemetryOverviewQuerySchema },
+    responses: { 200: { description: 'Telemetry overview' } },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/telemetry/events',
+    security: [{ bearerAuth: [] }],
+    summary: 'Ingest service telemetry events (USER or M2M telemetry:ingest)',
+    request: { body: { content: { 'application/json': { schema: IngestTelemetryDtoSchema } } } },
+    responses: { 202: { description: 'Accepted telemetry batch' } },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/members/{userId}/role',
+    security: [{ bearerAuth: [] }],
+    summary: 'Update member RBAC role and invalidate Redis cache',
+    request: {
+      params: z.object({ userId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateMemberRoleDtoSchema } } },
+    },
+    responses: { 200: { description: 'Updated membership' } },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/audit-logs',
+    security: [{ bearerAuth: [] }],
+    summary: 'List immutable tenant audit logs',
+    request: { query: AuditLogsQuerySchema },
+    responses: { 200: { description: 'Paginated audit logs' } },
+  });
+
+  const generator = new OpenApiGeneratorV31(registry.definitions);
+  return generator.generateDocument({
+    openapi: '3.1.0',
+    info: {
+      title: 'PulseDesk AI API',
+      version: '1.0.0',
+      description: 'Multi-tenant AI Support, Knowledge Triage & Telemetry Operations API',
+    },
+    servers: [{ url: '/', description: 'PulseDesk AI API' }],
+  }) as unknown as Record<string, unknown>;
+}

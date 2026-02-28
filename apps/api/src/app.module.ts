@@ -3,14 +3,11 @@ import { HealthController } from './health/health.controller.js';
 import { HealthService } from './health/health.service.js';
 import { InfraModule } from './infra/infra.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
-import {
-  AiTriageModule,
-  KnowledgeModule,
-  TelemetryModule,
-  TicketsModule,
-  WebhooksModule,
-} from './modules/domain.modules.js';
+import { OpenApiController } from './modules/docs/openapi.controller.js';
+import { AiTriageModule, KnowledgeModule, WebhooksModule } from './modules/domain.modules.js';
 import { SecurityModule } from './modules/security/security.module.js';
+import { TelemetryModule } from './modules/telemetry/telemetry.module.js';
+import { TicketsModule } from './modules/tickets/tickets.module.js';
 
 @Module({
   imports: [
@@ -23,7 +20,7 @@ import { SecurityModule } from './modules/security/security.module.js';
     AiTriageModule,
     TelemetryModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, OpenApiController],
   providers: [HealthService],
 })
 export class AppModule {}
