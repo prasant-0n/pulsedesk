@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -19,11 +21,47 @@ jobs:
       - run: npm run db:generate
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run build
       - run: npm audit --audit-level=high
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   test-pyramid:
     needs: quality-and-security
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pulsedesk
+          POSTGRES_PASSWORD: pulsedesk_dev_pw
+          POSTGRES_DB: pulsedesk
+          POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd "pg_isready -U pulsedesk -d pulsedesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6381:6379
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://pulsedesk_app:pulsedesk_app_pw@localhost:5437/pulsedesk?connection_limit=10
+      DIRECT_DATABASE_URL: postgresql://pulsedesk:pulsedesk_dev_pw@localhost:5437/pulsedesk
+      MONGODB_URI: mongodb://localhost:27017/pulsedesk
+      MONGODB_ATLAS_SEARCH_ENABLED: "false"
+      REDIS_URL: redis://localhost:6381
+      LLM_PROVIDER: mock
+      WEBHOOK_MASTER_KEY_HEX: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,4 +70,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate
-      - run: npm run test:unit
+      - run: npm run build
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run test:all
+
+  build-scan-push:
+    needs: test-pyramid
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API, Worker & Web Images
+        run: |
+          docker build -f infra/docker/Dockerfile.api -t pulsedesk-api:${{ github.sha }} .
+          docker build -f infra/docker/Dockerfile.worker -t pulsedesk-worker:${{ github.sha }} .
+          docker build -f infra/docker/Dockerfile.web -t pulsedesk-web:${{ github.sha }} .
+      - name: Trivy Vulnerability Scan (HIGH/CRITICAL Gate)
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: pulsedesk-api:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL

@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulsedesk-api
+  labels:
+    app: pulsedesk-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pulsedesk-api
+  template:
+    metadata:
+      labels:
+        app: pulsedesk-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: api
+          image: ghcr.io/pulsedesk/api:latest
+          ports:
+            - containerPort: 4000
+          envFrom:
+            - secretRef:
+                name: pulsedesk-runtime-secrets
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulsedesk-worker
+  labels:
+    app: pulsedesk-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pulsedesk-worker
+  template:
+    metadata:
+      labels:
+        app: pulsedesk-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: worker
+          image: ghcr.io/pulsedesk/worker:latest
+          envFrom:
+            - secretRef:
+                name: pulsedesk-runtime-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulsedesk-web
+  labels:
+    app: pulsedesk-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pulsedesk-web
+  template:
+    metadata:
+      labels:
+        app: pulsedesk-web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: web
+          image: ghcr.io/pulsedesk/web:latest
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pulsedesk-api-pdb
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: pulsedesk-api
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pulsedesk-worker-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: pulsedesk-worker
+  minReplicas: 2
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
