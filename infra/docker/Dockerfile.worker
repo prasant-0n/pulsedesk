@@ -1,0 +1,30 @@
+FROM node:22-alpine AS base
+RUN apk add --no-cache dumb-init openssl
+WORKDIR /app
+
+FROM base AS deps
+COPY package.json package-lock.json* ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/db/package.json ./packages/db/
+COPY apps/worker/package.json ./apps/worker/
+RUN npm ci --workspace=@pulsedesk/shared --workspace=@pulsedesk/db --workspace=@pulsedesk/worker --include-workspace-root
+
+FROM deps AS build
+COPY tsconfig.base.json ./
+COPY packages/shared ./packages/shared
+COPY packages/db ./packages/db
+COPY apps/worker ./apps/worker
+RUN npm run db:generate --workspace=@pulsedesk/db \
+  && npm run build --workspace=@pulsedesk/shared \
+  && npm run build --workspace=@pulsedesk/db \
+  && npm run build --workspace=@pulsedesk/worker
+
+FROM base AS runner
+ENV NODE_ENV=production
+USER node
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/packages ./packages
+COPY --from=build --chown=node:node /app/apps/worker/dist ./apps/worker/dist
+COPY --from=build --chown=node:node /app/apps/worker/package.json ./apps/worker/package.json
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "apps/worker/dist/main.js"]

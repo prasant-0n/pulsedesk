@@ -1,0 +1,42 @@
+{
+  "name": "pulsedesk-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-Tenant Real-Time AI Support, Knowledge Triage & Telemetry Operations Platform",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:api": "npm run dev --workspace=@pulsedesk/api",
+    "dev:worker": "npm run dev --workspace=@pulsedesk/worker",
+    "dev:web": "npm run dev --workspace=@pulsedesk/web",
+    "build": "npm run build --workspace=@pulsedesk/shared && npm run build --workspace=@pulsedesk/db && npm run build --workspace=@pulsedesk/api && npm run build --workspace=@pulsedesk/worker && npm run build --workspace=@pulsedesk/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:watch": "vitest",
+    "db:generate": "npm run db:generate --workspace=@pulsedesk/db",
+    "db:migrate": "npm run db:migrate --workspace=@pulsedesk/db",
+    "db:seed": "npm run db:seed --workspace=@pulsedesk/db"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.30.0",
+    "vitest": "^3.1.2"
+  }
+}

@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+model Tenant {
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                String             @unique
+  name                String
+  plan                String
+  rateLimitRpm        Int                @default(300) @map("rate_limit_rpm")
+  aiTokenBudgetDaily  Int                @default(250000) @map("ai_token_budget_daily")
+  autoReplyEnabled    Boolean            @default(false) @map("auto_reply_enabled")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships         TenantMembership[]
+  refreshTokens       RefreshToken[]
+  oauthClients        OauthClient[]
+  tickets             Ticket[]
+  webhookEndpoints    WebhookEndpoint[]
+
+  @@map("tenants")
+}
+
+model User {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String             @unique
+  passwordHash    String?            @map("password_hash")
+  fullName        String             @map("full_name")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships     TenantMembership[]
+  refreshTokens   RefreshToken[]
+  assignedTickets Ticket[]           @relation("TicketAssignee")
+
+  @@map("users")
+}
+
+model TenantMembership {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([tenantId, role], map: "idx_memberships_tenant_role")
+  @@map("tenant_memberships")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([familyId], map: "idx_refresh_family")
+  @@index([tenantId, userId], map: "idx_refresh_tenant_user")
+  @@map("refresh_tokens")
+}
+
+model OauthClient {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  clientId         String   @unique @map("client_id")
+  clientSecretHash String   @map("client_secret_hash")
+  scopes           String[]
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("oauth_clients")
+}
+
+model Ticket {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  source           String
+  externalRef      String?   @map("external_ref")
+  threadId         String?   @map("thread_id")
+  title            String
+  bodySanitized    String    @map("body_sanitized")
+  severity         String
+  category         String
+  status           String
+  aiConfidence     Float?    @map("ai_confidence")
+  assigneeId       String?   @map("assignee_id") @db.Uuid
+  version          Int       @default(1)
+  slaDueAt         DateTime? @map("sla_due_at") @db.Timestamptz(6)
+  firstRespondedAt DateTime? @map("first_responded_at") @db.Timestamptz(6)
+  slaBreached      Boolean   @default(false) @map("sla_breached")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignee User?  @relation("TicketAssignee", fields: [assigneeId], references: [id])
+
+  @@index([tenantId, status, severity, createdAt(sort: Desc)], map: "idx_tickets_t_status_sev_created")
+  @@map("tickets")
+}
+
+model WebhookEndpoint {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  url               String
+  events            String[]
+  activeSecretEnc   String    @map("active_secret_enc")
+  previousSecretEnc String?   @map("previous_secret_enc")
+  secretGraceUntil  DateTime? @map("secret_grace_until") @db.Timestamptz(6)
+  active            Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, active], map: "idx_webhooks_tenant_active")
+  @@map("webhook_endpoints")
+}

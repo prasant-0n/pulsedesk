@@ -1,0 +1,24 @@
+{
+  "name": "@pulsedesk/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --experimental-strip-types src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@pulsedesk/db": "*",
+    "@pulsedesk/shared": "*",
+    "@socket.io/redis-emitter": "^5.1.0",
+    "bullmq": "^5.53.0",
+    "ioredis": "^5.6.1",
+    "pino": "^9.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

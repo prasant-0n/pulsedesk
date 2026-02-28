@@ -1,0 +1,25 @@
+FROM node:22-alpine AS base
+RUN apk add --no-cache dumb-init
+WORKDIR /app
+
+FROM base AS deps
+COPY package.json package-lock.json* ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/web/package.json ./apps/web/
+RUN npm ci --workspace=@pulsedesk/shared --workspace=@pulsedesk/web --include-workspace-root
+
+FROM deps AS build
+COPY tsconfig.base.json ./
+COPY packages/shared ./packages/shared
+COPY apps/web ./apps/web
+RUN npm run build --workspace=@pulsedesk/shared \
+  && npm run build --workspace=@pulsedesk/web
+
+FROM base AS runner
+ENV NODE_ENV=production
+USER node
+COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+EXPOSE 3000
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "apps/web/server.js"]
