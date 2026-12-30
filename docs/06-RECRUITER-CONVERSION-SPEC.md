@@ -18,19 +18,22 @@ Hiring managers and technical recruiters spend **< 15 seconds** evaluating a por
 
 ---
 
-## 2. Truthful Naukri, GitHub & Resume Integration Plan *(Post-Build)*
+## 2. Truthful Naukri, GitHub & Resume Integration Plan _(Post-Build)_
 
 > **Integrity Rule:** Never add `PulseDesk AI`, `MongoDB`, `Socket.io`, or `LLM/RAG` to your Naukri profile or resume until the repository and live deployment are actually built and verified running.
 
 ### A. Naukri Profile Skills Unlocked Once Built
+
 - **Add to Key Skills & IT Skills:** `MongoDB`, `Mongoose`, `Socket.io`, `WebSockets`, `GenAI / LLM Integration`, `RAG`, `MERN Stack`, `NestJS` (matching `40.2%` MongoDB, `30.8%` Backend GenAI, `20.1%` Real-Time demand in the Dec 2026 scan).
 
 ### B. Naukri Profile Project Entry (`<= 1,000` chars ATS-Optimized Copy)
+
 > **Title:** `PulseDesk AI — Multi-Tenant Real-Time AI Support & Telemetry SaaS`  
 > **Copy (~780 chars):**  
 > Engineered a production multi-tenant B2B triage & telemetry platform using NestJS, TypeScript, Next.js, PostgreSQL (RLS + Prisma), MongoDB Atlas (Vector + BM25 Search), Redis/BullMQ, and Socket.io. Built raw-body HMAC-SHA256 payment/CRM webhook ingestion with dual-layer idempotency, SSRF-safe outbound dispatch, and Dead-Letter Queue replay. Implemented a pure TypeScript RAG pipeline with Luhn PII/card redaction, Reciprocal Rank Fusion, Zod structured LLM output control, confidence-threshold auto-escalation, and SSE streaming. Secured via RS256 JWT rotation with refresh-family reuse detection, OIDC PKCE, and PostgreSQL RLS; verified with Vitest + Testcontainers concurrency/isolation suites and Docker CI/CD.
 
 ### C. Resume Bullet Compression Strategy (Preserve `92/100` & `<= 3,000` Chars Rule)
+
 - **Constraint Verified Earlier:** Naukri's Resume Analyser docks `PAGE_CHARS` above `3,000` normalized characters on 1 page.
 - **Swap Rule Once Built:** Replace 1 overlapping `Enterprise ERP Backend` / `Operations SaaS` bullet or condense existing project descriptions so adding `PulseDesk AI` keeps **1 page A4**, **`0` negatives**, approved action verbs (`Engineered`, `Designed`, `Implemented`, `Executed`), and **`<= 2,970` chars** (`92+` score preserved).
 
@@ -38,4 +41,4 @@ Hiring managers and technical recruiters spend **< 15 seconds** evaluating a por
 
 ## 3. Direct Hiring-Manager Outreach Hook (Post-Build)
 
-> *"Hi [Name] — Saw your [Node.js Backend / Fullstack] opening at [Company]. Built **PulseDesk AI** (NestJS, TypeScript, PostgreSQL RLS, MongoDB Vector+BM25, Redis/BullMQ, Socket.io, Next.js) handling HMAC webhook ingestion, PII-scrubbed TypeScript RAG with Zod LLM output control, and multi-tenant SLA alerts. Live 1-click sandbox + Swagger: `[live-url]`. 3.3 YOE at MARAX Technologies, 15 days notice — open for a quick technical chat?"*
+> _"Hi [Name] — Saw your [Node.js Backend / Fullstack] opening at [Company]. Built **PulseDesk AI** (NestJS, TypeScript, PostgreSQL RLS, MongoDB Vector+BM25, Redis/BullMQ, Socket.io, Next.js) handling HMAC webhook ingestion, PII-scrubbed TypeScript RAG with Zod LLM output control, and multi-tenant SLA alerts. Live 1-click sandbox + Swagger: `[live-url]`. 3.3 YOE at MARAX Technologies, 15 days notice — open for a quick technical chat?"_

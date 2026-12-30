@@ -61,7 +61,8 @@ export default function SecurityPage() {
               >
                 <span className="text-sky-300">{l.action}</span>
                 <span className="text-slate-400">
-                  {l.actorType}:{l.actorId.slice(0, 12)} → {l.resourceType}:{l.resourceId.slice(0, 12)}
+                  {l.actorType}:{l.actorId.slice(0, 12)} → {l.resourceType}:
+                  {l.resourceId.slice(0, 12)}
                 </span>
                 <span className="text-slate-500">{l.correlationId}</span>
               </div>

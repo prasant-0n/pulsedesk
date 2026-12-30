@@ -7,12 +7,16 @@ PulseDesk AI separates transactional multi-tenant state (**PostgreSQL 16 + Prism
 ## 1. PostgreSQL Relational Schema & Row-Level Security (RLS)
 
 ### 1.1 Tenant Isolation Mechanism (PgBouncer / RDS Proxy Safe)
+
 Every tenant-owned table includes `tenant_id UUID NOT NULL`. A Prisma `$extends` transaction wrapper forces **every** tenant query inside an explicit `$transaction(...)` executing:
+
 ```sql
 SELECT set_config('app.current_tenant_id', $1, true);
 ```
-> **Pooling & PgBouncer Rule:** Because `is_local = true` binds strictly to the active SQL transaction, running any tenant query *outside* `$transaction` under PgBouncer/RDS Proxy transaction pooling would lose tenant scope. Both `api` and `worker` enforce `connection_limit = floor((RDS_max_connections - 20) / max_autoscaled_pods)` in `DATABASE_URL`.
-Every tenant-scoped table enables PostgreSQL RLS:
+
+> **Pooling & PgBouncer Rule:** Because `is_local = true` binds strictly to the active SQL transaction, running any tenant query _outside_ `$transaction` under PgBouncer/RDS Proxy transaction pooling would lose tenant scope. Both `api` and `worker` enforce `connection_limit = floor((RDS_max_connections - 20) / max_autoscaled_pods)` in `DATABASE_URL`.
+> Every tenant-scoped table enables PostgreSQL RLS:
+
 ```sql
 ALTER TABLE tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tickets FORCE ROW LEVEL SECURITY;
@@ -124,6 +128,7 @@ CREATE INDEX idx_webhooks_tenant_active ON webhook_endpoints (tenant_id, active)
 Every Mongoose schema uses a shared tenant-enforcement plugin requiring `tenantId` on all reads/writes, leading every compound index (`Equality -> Sort -> Range`).
 
 ### 2.1 `webhook_events` (Immutable Ingestion Ledger)
+
 - **Fields:** `_id`, `tenantId (string)`, `source`, `idempotencyKey`, `signatureKeyId`, `payloadHash (sha256)`, `headers`, `rawPayload`, `status ('QUEUED' | 'PROCESSING' | 'PROCESSED' | 'FAILED_RETRYING' | 'DEAD_LETTERED')`, `attemptCount`, `lastError`, `traceId`, `receivedAt`, `processedAt`, `expiresAt (Date)`.
 - **Indexes:**
   - `{ tenantId: 1, source: 1, idempotencyKey: 1 }` (`unique: true`)
@@ -131,9 +136,11 @@ Every Mongoose schema uses a shared tenant-enforcement plugin requiring `tenantI
   - `{ expiresAt: 1 }` (`expireAfterSeconds: 0` — automatic TTL expiry)
 
 ### 2.2 `kb_chunks` (Versioned RAG Chunks & Embeddings)
+
 - **Fields:** `_id`, `tenantId`, `docId`, `title`, `sectionPath`, `category`, `visibility ('internal' | 'public')`, `status ('staging' | 'published' | 'archived')`, `version (int)`, `chunkIndex`, `chunkHash (sha256)`, `content (PII-scrubbed)`, `embedding (number[1536])`, `updatedAt`.
 - **Atomic Re-Indexing Swap:** Document updates write new chunks as `status: 'staging'` (`version = V+1`), atomically flip `V+1 -> 'published'` and `V -> 'archived'` inside a MongoDB transaction, and enqueue cleanup of archived chunks — preventing partial/empty RAG answers during re-indexing.
 - **Atlas Vector Search Index (`kb_vector_idx`):**
+
 ```json
 {
   "fields": [
@@ -145,10 +152,12 @@ Every Mongoose schema uses a shared tenant-enforcement plugin requiring `tenantI
   ]
 }
 ```
+
 - **Atlas Search BM25 Index (`kb_bm25_idx`):**
   - Dynamic mappings off; Lucene `standard` analyzer on `title`, `sectionPath`, `content`; `token` filter fields on `tenantId`, `status`, `visibility`, `category`.
 
 ### 2.3 `ai_run_audits` & `audit_logs`
+
 - **`ai_run_audits`:** `{ tenantId, ticketId, model, promptTokens, completionTokens, costUsd, latencyMs, effectiveConfidence, escalationReason, ruleViolations[], createdAt }` (zero raw PII; indexed `(tenantId, ticketId, createdAt DESC)` and `(tenantId, createdAt DESC)`).
 - **`audit_logs`:** Append-only (`INSERT` only DB role) `{ tenantId, actorType ('USER'|'SYSTEM'|'M2M'|'AI_WORKER'), actorId, action, resourceType, resourceId, beforeHash, afterDiff, ipAddress, userAgent, correlationId, createdAt, expiresAt }`. Indexes: `{ tenantId: 1, resourceType: 1, resourceId: 1, createdAt: -1 }`, `{ expiresAt: 1 }` (`expireAfterSeconds: 0`).
 
@@ -156,16 +165,16 @@ Every Mongoose schema uses a shared tenant-enforcement plugin requiring `tenantI
 
 ## 3. Redis Keyspace Design
 
-| Key / Prefix | Structure | Purpose & Expiration |
-|---|---|---|
-| `pd:t:{tid}:idem:{src}:{key}` | `STRING` (`SET NX PX`) | 24h L1 webhook deduplication (`86,400,000 ms`) |
-| `pd:t:{tid}:rl:{src}` | `ZSET` (Lua script) | Atomic sliding-window rate limiter (`PEXPIRE` = window) |
-| `pd:t:{tid}:cfg` | `STRING` (JSON) | Cached tenant limits/flags (`300s` TTL; Pub/Sub `tenant:config:invalidated`) |
-| `pd:t:{tid}:rbac:{uid}` | `STRING` (JSON) | Resolved RBAC permission set (`60s` TTL; instant Pub/Sub invalidation) |
-| `pd:t:{tid}:presence:{ticketId}` | `HASH` | Active viewing/drafting agents (`45s` TTL heartbeat) |
-| `pd:t:{tid}:ai_tokens:{YYYYMMDD}` | `STRING` (`INCRBY`) | Atomic daily LLM token counter checked pre-stream (`86,400s` TTL) |
-| `pd:emb:v1:{model}:{sha256}` | `STRING` (float array) | Embedding cache (`7d` KB chunks, `1h` ticket queries) |
-| `bull:{queueName}:*` | BullMQ (`ZSET`/`HASH`/`LIST`) | `webhook-ingest`, `ai-triage`, `kb-indexing`, `notification-dispatch`, `webhook-dispatch`, `sla-monitor`, `tenant-erasure`, `webhook-dlq` |
+| Key / Prefix                      | Structure                     | Purpose & Expiration                                                                                                                      |
+| --------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `pd:t:{tid}:idem:{src}:{key}`     | `STRING` (`SET NX PX`)        | 24h L1 webhook deduplication (`86,400,000 ms`)                                                                                            |
+| `pd:t:{tid}:rl:{src}`             | `ZSET` (Lua script)           | Atomic sliding-window rate limiter (`PEXPIRE` = window)                                                                                   |
+| `pd:t:{tid}:cfg`                  | `STRING` (JSON)               | Cached tenant limits/flags (`300s` TTL; Pub/Sub `tenant:config:invalidated`)                                                              |
+| `pd:t:{tid}:rbac:{uid}`           | `STRING` (JSON)               | Resolved RBAC permission set (`60s` TTL; instant Pub/Sub invalidation)                                                                    |
+| `pd:t:{tid}:presence:{ticketId}`  | `HASH`                        | Active viewing/drafting agents (`45s` TTL heartbeat)                                                                                      |
+| `pd:t:{tid}:ai_tokens:{YYYYMMDD}` | `STRING` (`INCRBY`)           | Atomic daily LLM token counter checked pre-stream (`86,400s` TTL)                                                                         |
+| `pd:emb:v1:{model}:{sha256}`      | `STRING` (float array)        | Embedding cache (`7d` KB chunks, `1h` ticket queries)                                                                                     |
+| `bull:{queueName}:*`              | BullMQ (`ZSET`/`HASH`/`LIST`) | `webhook-ingest`, `ai-triage`, `kb-indexing`, `notification-dispatch`, `webhook-dispatch`, `sla-monitor`, `tenant-erasure`, `webhook-dlq` |
 
 ---
 

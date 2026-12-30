@@ -142,7 +142,12 @@ export class AuthService {
       return membership.role as Role;
     });
 
-    await this.redis.set(REDIS_KEYS.rbacCache(tenant.id, user.id), JSON.stringify({ role }), 'EX', 60);
+    await this.redis.set(
+      REDIS_KEYS.rbacCache(tenant.id, user.id),
+      JSON.stringify({ role }),
+      'EX',
+      60,
+    );
 
     const accessToken = await this.jwks.signAccessToken(
       {

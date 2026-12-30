@@ -1,7 +1,4 @@
-import {
-  chunkMarkdownDocument,
-  computeDeterministicEmbedding,
-} from '@pulsedesk/shared';
+import { chunkMarkdownDocument, computeDeterministicEmbedding } from '@pulsedesk/shared';
 import { KbChunkModel, connectMongo, disconnectMongo } from './mongo/schemas.js';
 import { disconnectPrisma, getPrismaClient, withTenantTransaction } from './postgres.js';
 

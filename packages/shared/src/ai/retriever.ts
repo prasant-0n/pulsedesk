@@ -98,9 +98,7 @@ export function fuseHybridRrf(params: {
     bm25Score: computeBm25Score(params.query, c, avgLen),
   }));
 
-  const vecRanked = [...scored]
-    .sort((a, b) => b.vectorScore - a.vectorScore)
-    .slice(0, 20);
+  const vecRanked = [...scored].sort((a, b) => b.vectorScore - a.vectorScore).slice(0, 20);
   const kwRanked = [...scored]
     .filter((s) => s.bm25Score > 0)
     .sort((a, b) => b.bm25Score - a.bm25Score)

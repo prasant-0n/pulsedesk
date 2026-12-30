@@ -83,10 +83,7 @@ export class TicketsService implements OnModuleDestroy {
       if (cursor) {
         const cursorDate = new Date(cursor.ts);
         andClauses.push({
-          OR: [
-            { createdAt: { lt: cursorDate } },
-            { createdAt: cursorDate, id: { lt: cursor.id } },
-          ],
+          OR: [{ createdAt: { lt: cursorDate } }, { createdAt: cursorDate, id: { lt: cursor.id } }],
         });
       }
 

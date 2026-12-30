@@ -323,7 +323,8 @@ export class WebhooksService implements OnModuleDestroy {
     } catch (err: unknown) {
       throw new UnprocessableEntityException({
         code: 'SSRF_BLOCKED',
-        message: err instanceof Error ? err.message : 'Outbound webhook URL blocked by SSRF policy.',
+        message:
+          err instanceof Error ? err.message : 'Outbound webhook URL blocked by SSRF policy.',
       });
     }
 

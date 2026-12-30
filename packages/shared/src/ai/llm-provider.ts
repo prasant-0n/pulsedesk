@@ -42,7 +42,9 @@ export class MockLlmProvider implements LlmProvider {
     const topChunk = req.retrievedChunks[0];
 
     const isSecurity = /breach|unauthorized|leak|xss|sqli|cve|token\s+stolen|security/.test(lower);
-    const isBilling = /charge|invoice|refund|dispute|stripe|razorpay|settlement|billing/.test(lower);
+    const isBilling = /charge|invoice|refund|dispute|stripe|razorpay|settlement|billing/.test(
+      lower,
+    );
     const isBug = /error|500|502|timeout|webhook|signature|crash|bug|fail/.test(lower);
     const isCritical = /outage|production\s+down|critical|p0|breach|data\s+loss/.test(lower);
 
@@ -174,7 +176,7 @@ export class OpenAiLlmProvider implements LlmProvider {
       model: this.model,
       promptTokens,
       completionTokens,
-      costUsd: Number((((promptTokens * 0.15) + (completionTokens * 0.6)) / 1_000_000).toFixed(6)),
+      costUsd: Number(((promptTokens * 0.15 + completionTokens * 0.6) / 1_000_000).toFixed(6)),
       fallbackUsed: false,
     };
   }
@@ -219,15 +221,14 @@ export class GeminiLlmProvider implements LlmProvider {
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';
     const promptTokens = data.usageMetadata?.promptTokenCount ?? estimateTokens(req.prompt);
-    const completionTokens =
-      data.usageMetadata?.candidatesTokenCount ?? estimateTokens(rawText);
+    const completionTokens = data.usageMetadata?.candidatesTokenCount ?? estimateTokens(rawText);
 
     return {
       rawText,
       model: this.model,
       promptTokens,
       completionTokens,
-      costUsd: Number((((promptTokens * 0.1) + (completionTokens * 0.4)) / 1_000_000).toFixed(6)),
+      costUsd: Number(((promptTokens * 0.1 + completionTokens * 0.4) / 1_000_000).toFixed(6)),
       fallbackUsed: false,
     };
   }

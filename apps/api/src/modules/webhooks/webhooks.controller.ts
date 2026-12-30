@@ -14,10 +14,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import {
-  type CreateWebhookEndpointDto,
-  CreateWebhookEndpointDtoSchema,
-} from '@pulsedesk/shared';
+import { type CreateWebhookEndpointDto, CreateWebhookEndpointDtoSchema } from '@pulsedesk/shared';
 import type { Request, Response } from 'express';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import {

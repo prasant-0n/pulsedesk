@@ -65,7 +65,10 @@ export function evaluateEscalationPolicy(params: {
     };
   }
 
-  if (decision.priority === 'critical' || (decision.sentiment === 'angry' && decision.priority === 'high')) {
+  if (
+    decision.priority === 'critical' ||
+    (decision.sentiment === 'angry' && decision.priority === 'high')
+  ) {
     return {
       status: 'ESCALATED_TO_HUMAN',
       effectiveConfidence,

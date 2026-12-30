@@ -1,4 +1,10 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 
 export function signWebhookPayload(
   rawBody: Buffer | string,
@@ -6,11 +12,15 @@ export function signWebhookPayload(
   secret: string,
 ): string {
   const payload = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody;
-  const mac = createHmac('sha256', secret).update(`${timestampSec}.${payload}`, 'utf8').digest('hex');
+  const mac = createHmac('sha256', secret)
+    .update(`${timestampSec}.${payload}`, 'utf8')
+    .digest('hex');
   return `t=${timestampSec},v1=${mac}`;
 }
 
-export function parseSignatureHeader(headerValue: string): { timestampSec: number; signatures: string[] } | null {
+export function parseSignatureHeader(
+  headerValue: string,
+): { timestampSec: number; signatures: string[] } | null {
   const parts = headerValue.split(',').map((p) => p.trim());
   let timestampSec = NaN;
   const signatures: string[] = [];

@@ -97,7 +97,9 @@ export default function HomePage() {
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <Sparkles className="h-4 w-4 text-emerald-400" />
-            <div className="mt-2 text-xs font-medium text-slate-200">Pure-TS RRF &amp; Guardrails</div>
+            <div className="mt-2 text-xs font-medium text-slate-200">
+              Pure-TS RRF &amp; Guardrails
+            </div>
             <div className="mt-1 text-xs text-slate-400">Luhn PII redaction + Zod control</div>
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">

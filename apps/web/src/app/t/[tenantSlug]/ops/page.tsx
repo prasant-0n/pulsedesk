@@ -35,7 +35,9 @@ export default function OpsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-50">Queue &amp; Dependency Internals</h1>
+            <h1 className="text-2xl font-semibold text-slate-50">
+              Queue &amp; Dependency Internals
+            </h1>
             <p className="text-xs text-slate-400">
               Live BullMQ queue depths, health probes, and Prometheus metrics
             </p>
@@ -51,7 +53,9 @@ export default function OpsPage() {
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-[#0d1320] p-5">
-          <h2 className="text-sm font-semibold text-slate-100">Readiness Probe (/api/v1/health/ready)</h2>
+          <h2 className="text-sm font-semibold text-slate-100">
+            Readiness Probe (/api/v1/health/ready)
+          </h2>
           <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-950 p-3 font-mono text-xs text-emerald-300">
             {JSON.stringify(readyStatus, null, 2)}
           </pre>

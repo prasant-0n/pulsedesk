@@ -8,32 +8,32 @@
 - **RS256 Access Tokens (`10 min TTL`):** Verified statelessly with rotating public keys published at `/.well-known/jwks.json` (`30d` key rotation with active + previous `kid` overlap).
 - **Refresh Token Family Rotation (`7d TTL`):** Opaque 256-bit CSPRNG token delivered via `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth` cookie; stored as SHA-256 hash. Reusing an already rotated token inside `SELECT ... FOR UPDATE` revokes the entire `family_id`, blacklists the active `sid` in Redis, logs a high-severity security audit entry, increments `pulsedesk_auth_refresh_reuse_detected_total`, and returns `401 TOKEN_REUSE_DETECTED`.
 - **OIDC SSO, CSRF & Client Credentials:** Authorization Code + `PKCE (S256)` + `nonce` cookie for Google/GitHub/Microsoft Entra ID; strict `Origin`/`Referer` + double-submit CSRF token validation on cookie-authenticated mutations (`/auth/refresh`, `/auth/logout`); scoped `client_credentials` M2M JWTs for telemetry ingestion.
-- **Pre-Parse Webhook DoS / Denial-of-Wallet Defense:** Webhook ingress (`apps/api` NestJS middleware) enforces `256kb` max byte limit, IP sliding-window rate limits, and raw-body `HMAC-SHA256` signature verification *before* executing `JSON.parse`, MongoDB writes, or LLM calls.
+- **Pre-Parse Webhook DoS / Denial-of-Wallet Defense:** Webhook ingress (`apps/api` NestJS middleware) enforces `256kb` max byte limit, IP sliding-window rate limits, and raw-body `HMAC-SHA256` signature verification _before_ executing `JSON.parse`, MongoDB writes, or LLM calls.
 
-| OWASP API Risk | Concrete PulseDesk AI Engineering Control |
-|---|---|
-| **API1: BOLA (IDOR)** | PostgreSQL RLS (`app.current_tenant_id` inside mandatory `$transaction`) + compound `(tenant_id, id)` queries + server-derived Socket.io room joins |
-| **API2: Broken Authentication** | Argon2id, 10-min RS256 JWT, refresh reuse family revocation, 5 req/min/IP login rate limit, OIDC PKCE + `nonce` |
-| **API3: BOPLA** | NestJS `Zod .strict()` DTOs rejecting unknown fields (`role`, `tenantId`) + explicit Prisma `select` projections |
-| **API4: Resource Consumption** | Redis Lua sliding-window limiter per tenant/source, `256kb` webhook / `1MB` JSON cap, cursor `limit <= 100`, atomic daily AI token budget |
-| **API5: BFLA** | Deny-by-default `@RequirePermissions(...)` NestJS Guards on every route & Socket.io event (`60s` Redis cache + Pub/Sub invalidation) |
-| **API6: Business Flow Abuse** | Required `Idempotency-Key` (Redis 24h + MongoDB unique key) on ticket create, AI triage & webhook replay |
-| **API7: SSRF** | Outbound webhook DNS resolution check blocking private/loopback/link-local/metadata CIDRs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, `169.254.169.254/32`, `::1`, `fc00::/7`), redirects disabled, `5s` timeout |
-| **API8: Misconfiguration** | Helmet (`CSP`, `HSTS`, `nosniff`), strict CORS origin allowlist, non-root `node:22-alpine` containers, gated `/api/v1/docs` in prod |
-| **API9: Inventory Mgmt** | Versioned `/api/v1/*` routes; single OpenAPI 3.1 contract generated directly from Zod schemas |
-| **API10: Unsafe APIs** | Raw-body HMAC-SHA256 + `300s` replay guard on inbound webhooks; Zod validation + circuit breaker (`opossum`) on LLM responses |
+| OWASP API Risk                  | Concrete PulseDesk AI Engineering Control                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **API1: BOLA (IDOR)**           | PostgreSQL RLS (`app.current_tenant_id` inside mandatory `$transaction`) + compound `(tenant_id, id)` queries + server-derived Socket.io room joins                                                                                   |
+| **API2: Broken Authentication** | Argon2id, 10-min RS256 JWT, refresh reuse family revocation, 5 req/min/IP login rate limit, OIDC PKCE + `nonce`                                                                                                                       |
+| **API3: BOPLA**                 | NestJS `Zod .strict()` DTOs rejecting unknown fields (`role`, `tenantId`) + explicit Prisma `select` projections                                                                                                                      |
+| **API4: Resource Consumption**  | Redis Lua sliding-window limiter per tenant/source, `256kb` webhook / `1MB` JSON cap, cursor `limit <= 100`, atomic daily AI token budget                                                                                             |
+| **API5: BFLA**                  | Deny-by-default `@RequirePermissions(...)` NestJS Guards on every route & Socket.io event (`60s` Redis cache + Pub/Sub invalidation)                                                                                                  |
+| **API6: Business Flow Abuse**   | Required `Idempotency-Key` (Redis 24h + MongoDB unique key) on ticket create, AI triage & webhook replay                                                                                                                              |
+| **API7: SSRF**                  | Outbound webhook DNS resolution check blocking private/loopback/link-local/metadata CIDRs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, `169.254.169.254/32`, `::1`, `fc00::/7`), redirects disabled, `5s` timeout |
+| **API8: Misconfiguration**      | Helmet (`CSP`, `HSTS`, `nosniff`), strict CORS origin allowlist, non-root `node:22-alpine` containers, gated `/api/v1/docs` in prod                                                                                                   |
+| **API9: Inventory Mgmt**        | Versioned `/api/v1/*` routes; single OpenAPI 3.1 contract generated directly from Zod schemas                                                                                                                                         |
+| **API10: Unsafe APIs**          | Raw-body HMAC-SHA256 + `300s` replay guard on inbound webhooks; Zod validation + circuit breaker (`opossum`) on LLM responses                                                                                                         |
 
 ---
 
 ## 2. Testing Pyramid (Vitest + Testcontainers + Supertest + Playwright)
 
-| Test Layer | Tooling & Isolation Scope | Required Critical Assertions |
-|---|---|---|
-| **Unit (`tests/unit`)** | Pure TS (mocked external I/O, `>85%` core branch coverage) | RBAC deny-by-default, RS256 `kid` overlap, refresh-token reuse state machine, SSRF CIDR/decimal-IP bypass checks, Luhn PII redactor, Zod AI output validator |
-| **Integration & Concurrency (`tests/integration`)** | Real PostgreSQL, MongoDB & Redis via **Testcontainers** | Negative cross-tenant RLS probes (`Tenant A` JWT vs `Tenant B` IDs); `Promise.all` 5x concurrent `PATCH /tickets/:id` (`If-Match: v1` -> `1x 200`, `4x 409`); 2x parallel refresh (`1x 200`, `1x 401 TOKEN_REUSE_DETECTED`); 5x duplicate `Idempotency-Key` (`1` DB row + `1` BullMQ job) |
-| **AI Golden Evals (`tests/ai-evals`)** | Prompt/guardrail suite (30+ benchmark tickets) | `False Auto-Send Rate == 0%`, PII scrub recall `== 100%`, Citation integrity `== 100%`, Retrieval `Recall@6 >= 0.85` |
-| **Real-Time (`tests/realtime`)** | Live API + Redis + `socket.io-client` | Unauthenticated/tampered JWT rejected on handshake; cross-tenant isolation (`Tenant B` socket receives `0` events from `Tenant A` mutations); reconnect `updatedAfter` catch-up |
-| **Contract & E2E (`tests/contract`, `tests/e2e`)** | `Supertest` + Ajv/OpenAPI, Playwright | Every `/api/v1/*` response validated against `openapi.json`; E2E smoke (Demo Sandbox -> Simulate Webhook -> SSE AI Stream -> Verify Live Tick -> Audit Log) |
+| Test Layer                                          | Tooling & Isolation Scope                                  | Required Critical Assertions                                                                                                                                                                                                                                                              |
+| --------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Unit (`tests/unit`)**                             | Pure TS (mocked external I/O, `>85%` core branch coverage) | RBAC deny-by-default, RS256 `kid` overlap, refresh-token reuse state machine, SSRF CIDR/decimal-IP bypass checks, Luhn PII redactor, Zod AI output validator                                                                                                                              |
+| **Integration & Concurrency (`tests/integration`)** | Real PostgreSQL, MongoDB & Redis via **Testcontainers**    | Negative cross-tenant RLS probes (`Tenant A` JWT vs `Tenant B` IDs); `Promise.all` 5x concurrent `PATCH /tickets/:id` (`If-Match: v1` -> `1x 200`, `4x 409`); 2x parallel refresh (`1x 200`, `1x 401 TOKEN_REUSE_DETECTED`); 5x duplicate `Idempotency-Key` (`1` DB row + `1` BullMQ job) |
+| **AI Golden Evals (`tests/ai-evals`)**              | Prompt/guardrail suite (30+ benchmark tickets)             | `False Auto-Send Rate == 0%`, PII scrub recall `== 100%`, Citation integrity `== 100%`, Retrieval `Recall@6 >= 0.85`                                                                                                                                                                      |
+| **Real-Time (`tests/realtime`)**                    | Live API + Redis + `socket.io-client`                      | Unauthenticated/tampered JWT rejected on handshake; cross-tenant isolation (`Tenant B` socket receives `0` events from `Tenant A` mutations); reconnect `updatedAfter` catch-up                                                                                                           |
+| **Contract & E2E (`tests/contract`, `tests/e2e`)**  | `Supertest` + Ajv/OpenAPI, Playwright                      | Every `/api/v1/*` response validated against `openapi.json`; E2E smoke (Demo Sandbox -> Simulate Webhook -> SSE AI Stream -> Verify Live Tick -> Audit Log)                                                                                                                               |
 
 ---
 
@@ -71,11 +71,11 @@
 
 ## 5. Required Environment Contract (`.env.example` Spec)
 
-| Variable Group | Required Keys | Purpose / Constraint |
-|---|---|---|
-| **Core & API** | `NODE_ENV`, `PORT`, `APP_URL`, `API_URL`, `CORS_ORIGINS` | Explicit allowlist (no `*` with credentials) |
-| **PostgreSQL + Pool** | `DATABASE_URL`, `DIRECT_DATABASE_URL` | `DATABASE_URL` includes `pgbouncer=true&connection_limit=...`; `DIRECT_DATABASE_URL` for Prisma migrations |
-| **MongoDB & Search** | `MONGODB_URI`, `MONGODB_ATLAS_SEARCH_ENABLED` | Set `false` in CI for deterministic in-memory cosine/BM25 fallback |
-| **Redis** | `REDIS_URL`, `REDIS_TLS_ENABLED` | Drives BullMQ, Lua rate limits, L1 idempotency, presence & Socket.io adapter |
-| **JWT & Auth** | `JWT_PRIVATE_KEY_PEM`, `JWT_JWKS_PUBLIC_KEYS_JSON`, `JWT_KEY_ID`, `OIDC_*` | Asymmetric RS256 rotation keys + Entra/Google/GitHub PKCE creds |
-| **AI & Notifications** | `LLM_PROVIDER`, `LLM_API_KEY`, `EMBEDDING_MODEL`, `SMTP_URL` / `SES_REGION` | Model adapters + `notification-dispatch` outbound mailer |
+| Variable Group         | Required Keys                                                               | Purpose / Constraint                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Core & API**         | `NODE_ENV`, `PORT`, `APP_URL`, `API_URL`, `CORS_ORIGINS`                    | Explicit allowlist (no `*` with credentials)                                                               |
+| **PostgreSQL + Pool**  | `DATABASE_URL`, `DIRECT_DATABASE_URL`                                       | `DATABASE_URL` includes `pgbouncer=true&connection_limit=...`; `DIRECT_DATABASE_URL` for Prisma migrations |
+| **MongoDB & Search**   | `MONGODB_URI`, `MONGODB_ATLAS_SEARCH_ENABLED`                               | Set `false` in CI for deterministic in-memory cosine/BM25 fallback                                         |
+| **Redis**              | `REDIS_URL`, `REDIS_TLS_ENABLED`                                            | Drives BullMQ, Lua rate limits, L1 idempotency, presence & Socket.io adapter                               |
+| **JWT & Auth**         | `JWT_PRIVATE_KEY_PEM`, `JWT_JWKS_PUBLIC_KEYS_JSON`, `JWT_KEY_ID`, `OIDC_*`  | Asymmetric RS256 rotation keys + Entra/Google/GitHub PKCE creds                                            |
+| **AI & Notifications** | `LLM_PROVIDER`, `LLM_API_KEY`, `EMBEDDING_MODEL`, `SMTP_URL` / `SES_REGION` | Model adapters + `notification-dispatch` outbound mailer                                                   |

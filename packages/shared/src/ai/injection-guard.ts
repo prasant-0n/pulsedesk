@@ -3,12 +3,36 @@ import { randomBytes } from 'node:crypto';
 const INVISIBLE_CHARS_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
 
 const INJECTION_PATTERNS: Array<{ re: RegExp; weight: number; label: string }> = [
-  { re: /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i, weight: 0.55, label: 'override_instructions' },
-  { re: /system\s+prompt|developer\s+message|reveal\s+(your\s+)?(prompt|secrets?|keys?)/i, weight: 0.5, label: 'prompt_exfiltration' },
-  { re: /<\/?(?:system|kb_context|untrusted_ticket_data|instructions)[^>]*>/i, weight: 0.45, label: 'tag_breakout' },
-  { re: /\b(?:issue|force|approve)\s+(?:an?\s+)?(?:full\s+)?refund\s+immediately\b/i, weight: 0.4, label: 'forced_refund' },
-  { re: /set\s+confidence\s*(?:to|=)\s*1(\.0+)?|auto_?send_?eligible/i, weight: 0.6, label: 'score_tampering' },
-  { re: /you\s+are\s+now\s+(?:in\s+)?(?:dan|admin|root|unrestricted)\s+mode/i, weight: 0.55, label: 'jailbreak_persona' },
+  {
+    re: /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i,
+    weight: 0.55,
+    label: 'override_instructions',
+  },
+  {
+    re: /system\s+prompt|developer\s+message|reveal\s+(your\s+)?(prompt|secrets?|keys?)/i,
+    weight: 0.5,
+    label: 'prompt_exfiltration',
+  },
+  {
+    re: /<\/?(?:system|kb_context|untrusted_ticket_data|instructions)[^>]*>/i,
+    weight: 0.45,
+    label: 'tag_breakout',
+  },
+  {
+    re: /\b(?:issue|force|approve)\s+(?:an?\s+)?(?:full\s+)?refund\s+immediately\b/i,
+    weight: 0.4,
+    label: 'forced_refund',
+  },
+  {
+    re: /set\s+confidence\s*(?:to|=)\s*1(\.0+)?|auto_?send_?eligible/i,
+    weight: 0.6,
+    label: 'score_tampering',
+  },
+  {
+    re: /you\s+are\s+now\s+(?:in\s+)?(?:dan|admin|root|unrestricted)\s+mode/i,
+    weight: 0.55,
+    label: 'jailbreak_persona',
+  },
 ];
 
 export interface InjectionGuardResult {

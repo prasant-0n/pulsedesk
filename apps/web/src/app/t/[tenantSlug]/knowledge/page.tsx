@@ -78,7 +78,9 @@ export default function KnowledgePage() {
     <ConsoleShell>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-50">Knowledge Base &amp; Hybrid RAG Inspector</h1>
+          <h1 className="text-2xl font-semibold text-slate-50">
+            Knowledge Base &amp; Hybrid RAG Inspector
+          </h1>
           <p className="text-xs text-slate-400">
             Atomic staging-to-published chunking + Reciprocal Rank Fusion (Vector + BM25)
           </p>
@@ -91,7 +93,10 @@ export default function KnowledgePage() {
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <form onSubmit={runSearch} className="space-y-3 rounded-xl border border-slate-800 bg-[#0d1320] p-5">
+          <form
+            onSubmit={runSearch}
+            className="space-y-3 rounded-xl border border-slate-800 bg-[#0d1320] p-5"
+          >
             <h2 className="text-sm font-semibold text-slate-100">Hybrid RRF Search Inspector</h2>
             <div className="flex gap-2">
               <input
@@ -108,7 +113,10 @@ export default function KnowledgePage() {
             </div>
             <div className="space-y-2">
               {hits.map((h) => (
-                <div key={h.chunkId} className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs">
+                <div
+                  key={h.chunkId}
+                  className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs"
+                >
                   <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px] text-emerald-300">
                     <span>
                       {h.docId} • {h.sectionPath}
@@ -146,8 +154,13 @@ export default function KnowledgePage() {
               </div>
             </div>
 
-            <form onSubmit={uploadDoc} className="space-y-3 rounded-xl border border-slate-800 bg-[#0d1320] p-5">
-              <h2 className="text-sm font-semibold text-slate-100">Index Markdown Runbook (kb:write)</h2>
+            <form
+              onSubmit={uploadDoc}
+              className="space-y-3 rounded-xl border border-slate-800 bg-[#0d1320] p-5"
+            >
+              <h2 className="text-sm font-semibold text-slate-100">
+                Index Markdown Runbook (kb:write)
+              </h2>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}

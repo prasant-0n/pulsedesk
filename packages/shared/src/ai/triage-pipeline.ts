@@ -13,7 +13,9 @@ export interface RunTriagePipelineInput {
   tenantAutoReplyEnabled: boolean;
   llm?: CircuitBreakerLlmWrapper;
   signal?: AbortSignal;
-  onStage?: (stage: 'pii_redaction' | 'rag_retrieval' | 'llm_streaming' | 'guardrail_validation') => void;
+  onStage?: (
+    stage: 'pii_redaction' | 'rag_retrieval' | 'llm_streaming' | 'guardrail_validation',
+  ) => void;
   onTokenDelta?: (delta: string) => void;
 }
 

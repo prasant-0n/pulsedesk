@@ -13,12 +13,7 @@ import {
   connectMongo,
   withTenantTransaction,
 } from '@pulsedesk/db';
-import {
-  QUEUE_NAMES,
-  REDIS_KEYS,
-  SOCKET_ROOMS,
-  runTriagePipeline,
-} from '@pulsedesk/shared';
+import { QUEUE_NAMES, REDIS_KEYS, SOCKET_ROOMS, runTriagePipeline } from '@pulsedesk/shared';
 import { Emitter } from '@socket.io/redis-emitter';
 import { Queue } from 'bullmq';
 import type { Response } from 'express';
@@ -84,16 +79,20 @@ export class AiTriageService implements OnModuleDestroy {
       );
     }
 
-    const { tenant, ticket } = await withTenantTransaction(this.prisma, params.tenantId, async (tx) => {
-      const [t, tkt] = await Promise.all([
-        tx.tenant.findUniqueOrThrow({ where: { id: params.tenantId } }),
-        tx.ticket.findFirst({ where: { id: params.ticketId, tenantId: params.tenantId } }),
-      ]);
-      if (!tkt) {
-        throw new NotFoundException({ code: 'TICKET_NOT_FOUND', message: 'Ticket not found.' });
-      }
-      return { tenant: t, ticket: tkt };
-    });
+    const { tenant, ticket } = await withTenantTransaction(
+      this.prisma,
+      params.tenantId,
+      async (tx) => {
+        const [t, tkt] = await Promise.all([
+          tx.tenant.findUniqueOrThrow({ where: { id: params.tenantId } }),
+          tx.ticket.findFirst({ where: { id: params.ticketId, tenantId: params.tenantId } }),
+        ]);
+        if (!tkt) {
+          throw new NotFoundException({ code: 'TICKET_NOT_FOUND', message: 'Ticket not found.' });
+        }
+        return { tenant: t, ticket: tkt };
+      },
+    );
 
     const todayKey = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const quotaKey = REDIS_KEYS.aiDailyTokens(params.tenantId, todayKey);

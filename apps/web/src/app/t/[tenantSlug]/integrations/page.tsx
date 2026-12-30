@@ -74,7 +74,9 @@ export default function IntegrationsPage() {
     <ConsoleShell>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-50">Webhook Integrations &amp; DLQ Replay</h1>
+          <h1 className="text-2xl font-semibold text-slate-50">
+            Webhook Integrations &amp; DLQ Replay
+          </h1>
           <p className="text-xs text-slate-400">
             Outbound HTTPS targets guarded by DNS/CIDR SSRF validation and dual-secret rotation
           </p>
@@ -87,8 +89,13 @@ export default function IntegrationsPage() {
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <form onSubmit={registerWebhook} className="space-y-3 rounded-xl border border-slate-800 bg-[#0d1320] p-5">
-            <h2 className="text-sm font-semibold text-slate-100">Register Outbound Webhook (webhooks:write)</h2>
+          <form
+            onSubmit={registerWebhook}
+            className="space-y-3 rounded-xl border border-slate-800 bg-[#0d1320] p-5"
+          >
+            <h2 className="text-sm font-semibold text-slate-100">
+              Register Outbound Webhook (webhooks:write)
+            </h2>
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -102,7 +109,10 @@ export default function IntegrationsPage() {
             </button>
             <div className="space-y-2 pt-2">
               {endpoints.map((ep) => (
-                <div key={ep.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
+                <div
+                  key={ep.id}
+                  className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs"
+                >
                   <div className="font-mono text-slate-100">{ep.url}</div>
                   <div className="mt-1 font-mono text-[11px] text-slate-400">
                     {ep.events.join(', ')} • {ep.signingSecretMasked}
@@ -113,7 +123,9 @@ export default function IntegrationsPage() {
           </form>
 
           <div className="rounded-xl border border-slate-800 bg-[#0d1320] p-5">
-            <h2 className="text-sm font-semibold text-slate-100">Recent Outbound Deliveries &amp; DLQ</h2>
+            <h2 className="text-sm font-semibold text-slate-100">
+              Recent Outbound Deliveries &amp; DLQ
+            </h2>
             <div className="mt-3 space-y-2">
               {deliveries.length === 0 ? (
                 <p className="text-xs text-slate-500">No outbound deliveries recorded yet.</p>
@@ -127,7 +139,9 @@ export default function IntegrationsPage() {
                       <div className="font-mono text-slate-200">
                         {d.eventType} • {d.status}
                       </div>
-                      {d.lastError && <div className="text-[11px] text-rose-300">{d.lastError}</div>}
+                      {d.lastError && (
+                        <div className="text-[11px] text-rose-300">{d.lastError}</div>
+                      )}
                     </div>
                     {(d.status === 'DEAD_LETTERED' || d.status === 'FAILED_RETRYING') && (
                       <button

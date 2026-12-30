@@ -1,5 +1,10 @@
 import { Inject, Injectable, NotFoundException, type OnModuleDestroy } from '@nestjs/common';
-import { AuditLogModel, type PrismaClient, connectMongo, withTenantTransaction } from '@pulsedesk/db';
+import {
+  AuditLogModel,
+  type PrismaClient,
+  connectMongo,
+  withTenantTransaction,
+} from '@pulsedesk/db';
 import {
   type AuditLogsQuery,
   QUEUE_NAMES,

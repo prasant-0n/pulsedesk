@@ -33,7 +33,11 @@ async function bootstrap(): Promise<void> {
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith('/api/v1/webhooks/inbound')) {
       rawWebhookParser(req, res, (err: unknown) => {
-        if (err && typeof err === 'object' && (err as { type?: string }).type === 'entity.too.large') {
+        if (
+          err &&
+          typeof err === 'object' &&
+          (err as { type?: string }).type === 'entity.too.large'
+        ) {
           const correlationId =
             (req.headers['x-correlation-id'] as string | undefined) ?? 'cor_unknown';
           res

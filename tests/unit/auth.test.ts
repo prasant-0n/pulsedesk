@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  LoginDtoSchema,
-  OauthTokenDtoSchema,
-  UpdateMemberRoleDtoSchema,
-} from '@pulsedesk/shared';
+import { LoginDtoSchema, OauthTokenDtoSchema, UpdateMemberRoleDtoSchema } from '@pulsedesk/shared';
 import { JwksService } from '../../apps/api/src/modules/auth/jwks.service.js';
 import { hashRefreshToken } from '../../apps/api/src/modules/auth/auth.service.js';
 

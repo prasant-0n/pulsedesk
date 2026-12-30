@@ -21,10 +21,12 @@ describe('Phase 4 Webhooks, HMAC & SSRF Protection', () => {
     expect(isPrivateOrReservedIp('fc00::1')).toBe(true);
     expect(isPrivateOrReservedIp('8.8.8.8')).toBe(false);
 
-    await expect(validateOutboundWebhookUrl('http://169.254.169.254/latest/meta-data/')).rejects.toThrow(
+    await expect(
+      validateOutboundWebhookUrl('http://169.254.169.254/latest/meta-data/'),
+    ).rejects.toThrow(/SSRF_BLOCKED/);
+    await expect(validateOutboundWebhookUrl('https://2130706433/hook')).rejects.toThrow(
       /SSRF_BLOCKED/,
     );
-    await expect(validateOutboundWebhookUrl('https://2130706433/hook')).rejects.toThrow(/SSRF_BLOCKED/);
     await expect(validateOutboundWebhookUrl('https://user:pass@example.com/hook')).rejects.toThrow(
       /SSRF_BLOCKED/,
     );

@@ -32,17 +32,21 @@ export function normalizeInboundWebhook(
   fallbackId: string,
 ): NormalizedWebhookTicket {
   const dataObj = (rawPayload.data as Record<string, unknown> | undefined)?.object as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   const obj = dataObj ?? rawPayload;
 
   switch (source) {
     case 'stripe': {
       const eventType = String(rawPayload.type ?? 'stripe.event');
       const externalRef = String(rawPayload.id ?? obj.id ?? fallbackId);
-      const threadId = obj.charge ? String(obj.charge) : obj.payment_intent ? String(obj.payment_intent) : externalRef;
+      const threadId = obj.charge
+        ? String(obj.charge)
+        : obj.payment_intent
+          ? String(obj.payment_intent)
+          : externalRef;
       const reason = String(obj.reason ?? 'payment_dispute');
-      const amount = typeof obj.amount === 'number' ? `$${(obj.amount / 100).toFixed(2)}` : 'unspecified';
+      const amount =
+        typeof obj.amount === 'number' ? `$${(obj.amount / 100).toFixed(2)}` : 'unspecified';
       const isDispute = eventType.includes('dispute');
       return {
         externalRef,
@@ -62,8 +66,7 @@ export function normalizeInboundWebhook(
     case 'razorpay': {
       const eventType = String(rawPayload.event ?? 'razorpay.event');
       const payloadEntity = (rawPayload.payload as Record<string, unknown> | undefined)?.dispute as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       const entity = (payloadEntity?.entity as Record<string, unknown> | undefined) ?? obj;
       const externalRef = String(entity.id ?? rawPayload.id ?? fallbackId);
       const threadId = entity.payment_id ? String(entity.payment_id) : externalRef;
@@ -107,7 +110,9 @@ export function normalizeInboundWebhook(
         externalRef,
         threadId: obj.incidentKey ? String(obj.incidentKey) : `tel_${service}`,
         title: String(obj.title ?? `Telemetry alert on ${service}`),
-        description: String(obj.message ?? obj.description ?? `Automated alert triggered by ${service}.`),
+        description: String(
+          obj.message ?? obj.description ?? `Automated alert triggered by ${service}.`,
+        ),
         priority,
         category: 'technical_bug',
       };

@@ -9,7 +9,11 @@ import {
 } from './schemas/auth.js';
 import { ProblemDetailsSchema } from './schemas/problem-details.js';
 import { IngestTelemetryDtoSchema, TelemetryOverviewQuerySchema } from './schemas/telemetry.js';
-import { CreateTicketDtoSchema, ListTicketsQuerySchema, UpdateTicketDtoSchema } from './schemas/tickets.js';
+import {
+  CreateTicketDtoSchema,
+  ListTicketsQuerySchema,
+  UpdateTicketDtoSchema,
+} from './schemas/tickets.js';
 import { TriageDecisionSchema } from './schemas/triage.js';
 import { CreateWebhookEndpointDtoSchema, WebhookSourceSchema } from './schemas/webhooks.js';
 import { CreateKbDocumentDtoSchema, KbSearchDebugDtoSchema } from './ai/chunker.js';
@@ -45,7 +49,10 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     },
     responses: {
       200: { description: 'Authenticated session' },
-      401: { description: 'Invalid credentials', content: { 'application/problem+json': { schema: ProblemDetailsSchema } } },
+      401: {
+        description: 'Invalid credentials',
+        content: { 'application/problem+json': { schema: ProblemDetailsSchema } },
+      },
       429: { description: 'Login rate limit exceeded' },
     },
   });
@@ -61,7 +68,10 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     method: 'post',
     path: '/api/v1/auth/refresh',
     summary: 'Rotate refresh cookie with family reuse detection',
-    responses: { 200: { description: 'Rotated access token' }, 401: { description: 'Token reuse detected' } },
+    responses: {
+      200: { description: 'Rotated access token' },
+      401: { description: 'Token reuse detected' },
+    },
   });
 
   registry.registerPath({
@@ -78,7 +88,10 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     path: '/api/v1/oauth/token',
     summary: 'OAuth2 M2M client_credentials token exchange',
     request: { body: { content: { 'application/json': { schema: OauthTokenDtoSchema } } } },
-    responses: { 200: { description: 'M2M Bearer token' }, 403: { description: 'Insufficient scope' } },
+    responses: {
+      200: { description: 'M2M Bearer token' },
+      403: { description: 'Insufficient scope' },
+    },
   });
 
   registry.registerPath({
@@ -96,7 +109,10 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     security: [{ bearerAuth: [] }],
     summary: 'Create tenant ticket with Idempotency-Key deduplication',
     request: { body: { content: { 'application/json': { schema: CreateTicketDtoSchema } } } },
-    responses: { 201: { description: 'Ticket created' }, 409: { description: 'Idempotency conflict' } },
+    responses: {
+      201: { description: 'Ticket created' },
+      409: { description: 'Idempotency conflict' },
+    },
   });
 
   registry.registerPath({
@@ -180,8 +196,13 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     path: '/api/v1/webhooks',
     security: [{ bearerAuth: [] }],
     summary: 'Register SSRF-validated outbound HTTPS webhook endpoint',
-    request: { body: { content: { 'application/json': { schema: CreateWebhookEndpointDtoSchema } } } },
-    responses: { 201: { description: 'Created endpoint with one-time signing secret' }, 422: { description: 'SSRF blocked' } },
+    request: {
+      body: { content: { 'application/json': { schema: CreateWebhookEndpointDtoSchema } } },
+    },
+    responses: {
+      201: { description: 'Created endpoint with one-time signing secret' },
+      422: { description: 'SSRF blocked' },
+    },
   });
 
   registry.registerPath({

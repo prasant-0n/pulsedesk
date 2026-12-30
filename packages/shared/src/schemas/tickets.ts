@@ -29,10 +29,9 @@ export const UpdateTicketDtoSchema = z
     priority: TicketPrioritySchema.optional(),
   })
   .strict()
-  .refine(
-    (v) => v.status !== undefined || v.assigneeId !== undefined || v.priority !== undefined,
-    { message: 'At least one updatable field (status, assigneeId, priority) is required.' },
-  );
+  .refine((v) => v.status !== undefined || v.assigneeId !== undefined || v.priority !== undefined, {
+    message: 'At least one updatable field (status, assigneeId, priority) is required.',
+  });
 
 export const ListTicketsQuerySchema = z
   .object({

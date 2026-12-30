@@ -3,7 +3,13 @@ import net from 'node:net';
 
 function ipv4ToInt(ip: string): number {
   const parts = ip.split('.').map(Number);
-  return (((parts[0] ?? 0) << 24) | ((parts[1] ?? 0) << 16) | ((parts[2] ?? 0) << 8) | (parts[3] ?? 0)) >>> 0;
+  return (
+    (((parts[0] ?? 0) << 24) |
+      ((parts[1] ?? 0) << 16) |
+      ((parts[2] ?? 0) << 8) |
+      (parts[3] ?? 0)) >>>
+    0
+  );
 }
 
 function inCidr4(ip: string, network: string, maskBits: number): boolean {
@@ -94,7 +100,12 @@ export async function validateOutboundWebhookUrl(
   }
 
   const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!hostname || hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+  if (
+    !hostname ||
+    hostname === 'localhost' ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal')
+  ) {
     throw new Error(`SSRF_BLOCKED: Prohibited hostname "${hostname}".`);
   }
 

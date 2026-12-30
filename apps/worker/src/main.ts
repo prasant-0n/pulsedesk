@@ -111,10 +111,7 @@ async function bootstrap(): Promise<void> {
           case QUEUE_NAMES.KB_INDEXING:
             return handleKbIndexing(job as Job<KbIndexingJobData>, connection);
           case QUEUE_NAMES.NOTIFICATION_DISPATCH:
-            return handleNotificationDispatch(
-              job as Job<NotificationDispatchJobData>,
-              emitter,
-            );
+            return handleNotificationDispatch(job as Job<NotificationDispatchJobData>, emitter);
           case QUEUE_NAMES.WEBHOOK_DISPATCH:
             return handleWebhookDispatch(job as Job<WebhookDispatchJobData>, dlqQueue);
           case QUEUE_NAMES.SLA_MONITOR:

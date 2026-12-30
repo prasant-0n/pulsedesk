@@ -11,11 +11,7 @@ import {
 } from '@nestjs/common';
 import { signWebhookPayload } from '@pulsedesk/shared';
 import type { Request } from 'express';
-import {
-  type AuthenticatedPrincipal,
-  CurrentUser,
-  JwtAuthGuard,
-} from '../auth/auth.guards.js';
+import { type AuthenticatedPrincipal, CurrentUser, JwtAuthGuard } from '../auth/auth.guards.js';
 import { WebhooksService, deriveTenantInboundSecret } from './webhooks.service.js';
 
 @Controller('api/v1/demo')

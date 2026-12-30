@@ -215,10 +215,7 @@ export async function handleWebhookIngest(
   return { mode: result.mode, ticketId: result.ticket.id };
 }
 
-export async function handleWebhookDispatch(
-  job: Job<WebhookDispatchJobData>,
-  dlqQueue: Queue,
-) {
+export async function handleWebhookDispatch(job: Job<WebhookDispatchJobData>, dlqQueue: Queue) {
   const { tenantId, deliveryId, endpointId, eventType, payload, correlationId } = job.data;
   const mongoUri = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/pulsedesk';
   await connectMongo(mongoUri);
@@ -318,7 +315,10 @@ export async function handleSlaMonitor(job: Job<SlaMonitorJobData>, emitter: Emi
       if (updatedCount.count === 0) {
         return null;
       }
-      return { action: 'breached' as const, ticket: await tx.ticket.findFirstOrThrow({ where: { id: ticketId, tenantId } }) };
+      return {
+        action: 'breached' as const,
+        ticket: await tx.ticket.findFirstOrThrow({ where: { id: ticketId, tenantId } }),
+      };
     }
 
     return { action: 'warning' as const, ticket: current };

@@ -10,12 +10,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { type PrismaClient, withTenantTransaction } from '@pulsedesk/db';
-import {
-  type Permission,
-  REDIS_KEYS,
-  type Role,
-  hasAllPermissions,
-} from '@pulsedesk/shared';
+import { type Permission, REDIS_KEYS, type Role, hasAllPermissions } from '@pulsedesk/shared';
 import type { Request } from 'express';
 import type { Redis } from 'ioredis';
 import { PRISMA_TOKEN, REDIS_TOKEN } from '../../infra/infra.module.js';

@@ -86,7 +86,9 @@ export function validateTriageOutput(params: {
       valid: false,
       ruleViolations: ['SCHEMA_VALIDATION_FAILED'],
       repairNeeded: true,
-      schemaErrorSummary: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      schemaErrorSummary: parsed.error.issues
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; '),
     };
   }
 

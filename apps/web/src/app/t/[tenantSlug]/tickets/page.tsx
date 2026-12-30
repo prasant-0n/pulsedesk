@@ -171,7 +171,9 @@ export default function TicketsPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-50">Live Triage Queue &amp; AI Copilot</h1>
+            <h1 className="text-2xl font-semibold text-slate-50">
+              Live Triage Queue &amp; AI Copilot
+            </h1>
             <p className="text-xs text-slate-400">
               Optimistic locking (`If-Match`), PII-scrubbed bodies, and SSE grounded RAG drafts
             </p>

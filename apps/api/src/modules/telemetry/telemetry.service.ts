@@ -76,8 +76,8 @@ export class TelemetryService {
     ]);
 
     const latencies = events.map((e) => e.latencyMs).sort((a, b) => a - b);
-    const p50 = latencies.length > 0 ? latencies[Math.floor(latencies.length * 0.5)] ?? 0 : 0;
-    const p95 = latencies.length > 0 ? latencies[Math.floor(latencies.length * 0.95)] ?? 0 : 0;
+    const p50 = latencies.length > 0 ? (latencies[Math.floor(latencies.length * 0.5)] ?? 0) : 0;
+    const p95 = latencies.length > 0 ? (latencies[Math.floor(latencies.length * 0.95)] ?? 0) : 0;
     const errorCount = events.filter((e) => e.level === 'error' || e.level === 'fatal').length;
     const errorRate = events.length > 0 ? Number((errorCount / events.length).toFixed(4)) : 0;
 

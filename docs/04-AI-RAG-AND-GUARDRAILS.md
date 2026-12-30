@@ -34,32 +34,43 @@ LLM calls use strict JSON-Schema constrained outputs validated at runtime agains
 ```ts
 export const TriageDecisionSchema = z.object({
   category: z.enum([
-    "billing", "technical_bug", "account_access",
-    "feature_request", "security_incident", "other"
+    'billing',
+    'technical_bug',
+    'account_access',
+    'feature_request',
+    'security_incident',
+    'other',
   ]),
-  priority: z.enum(["low", "medium", "high", "critical"]),
-  sentiment: z.enum(["positive", "neutral", "frustrated", "angry"]),
+  priority: z.enum(['low', 'medium', 'high', 'critical']),
+  sentiment: z.enum(['positive', 'neutral', 'frustrated', 'angry']),
   confidence: z.number().min(0).max(1),
   summary: z.string().min(10).max(400),
   draftReply: z.string().min(1).max(3000),
-  citations: z.array(z.object({
-    chunkId: z.string().min(1),
-    docId: z.string().min(1),
-    quote: z.string().min(5).max(300),
-  })),
+  citations: z.array(
+    z.object({
+      chunkId: z.string().min(1),
+      docId: z.string().min(1),
+      quote: z.string().min(5).max(300),
+    }),
+  ),
   suggestedTags: z.array(z.string().max(32)).max(6),
   requiresHumanReview: z.boolean(),
   escalationReason: z.enum([
-    "NONE", "LOW_CONFIDENCE", "INSUFFICIENT_KB_EVIDENCE",
-    "CRITICAL_PRIORITY", "SECURITY_OR_COMPLIANCE",
-    "PAYMENT_OR_REFUND_RISK", "PROMPT_INJECTION_DETECTED",
-    "SCHEMA_OR_POLICY_VIOLATION"
+    'NONE',
+    'LOW_CONFIDENCE',
+    'INSUFFICIENT_KB_EVIDENCE',
+    'CRITICAL_PRIORITY',
+    'SECURITY_OR_COMPLIANCE',
+    'PAYMENT_OR_REFUND_RISK',
+    'PROMPT_INJECTION_DETECTED',
+    'SCHEMA_OR_POLICY_VIOLATION',
   ]),
   policyFlags: z.array(z.string()),
 });
 ```
 
 ### Post-Generation Verification (`src/ai/guardrails/outputValidator.ts`)
+
 1. **Bounded Schema Repair:** Extracts balanced JSON if fenced; allows **at most 1** repair retry with `zodError.issues`. On second failure, fails closed to `ESCALATED_TO_HUMAN` (`SCHEMA_OR_POLICY_VIOLATION`).
 2. **Citation Grounding Check:** Confirms every `citations[i].chunkId` and `docId` exists in the exact `retrievedChunks` supplied for that request.
 3. **Numeric / Price / SLA Integrity:** Extracts currency amounts (`[$₹€£]\s?\d+`), percentages, and SLA windows from `draftReply`; rejects or escalates any claim absent from `<kb_context>` or the sanitized ticket.
@@ -70,15 +81,17 @@ export const TriageDecisionSchema = z.object({
 ## 3. Escalation Policy, Atomic Token Quotas & Prompt Injection Defense
 
 ### Deterministic Escalation Policy (`escalationEngine.ts`)
+
 `effectiveConfidence = Math.min(llmConfidence, normalizedTopRetrievalScore)`
 
-| Outcome Status | Trigger Condition | Downstream Action |
-|---|---|---|
-| **`ESCALATED_TO_HUMAN`** | `effectiveConfidence < 0.72` **OR** `priority == "critical"` **OR** `category == "security_incident"` **OR** (`sentiment == "angry"` & `priority == "high"`) **OR** `hasSensitivePaymentData` **OR** `citations.length == 0` **OR** any Rule Engine failure **OR** `injectionRiskScore >= 0.70` | Emits `ticket:escalated` via Socket.io, blocks auto-send, assigns supervisor queue |
-| **`AI_DRAFT_READY`** | `0.72 <= effectiveConfidence < 0.88` (and zero policy/security flags) | Surfaces cited draft inside Agent Copilot UI for explicit human review/edit |
-| **`AUTO_SEND_ELIGIBLE`** | `effectiveConfidence >= 0.88`, `citations.length >= 1`, `policyFlags.length == 0`, `requiresHumanReview == false`, **AND** `tenant.auto_reply_enabled == true` | Dispatches via `notification-dispatch` queue (SES/SMTP/Webhook) after suppression check |
+| Outcome Status           | Trigger Condition                                                                                                                                                                                                                                                                               | Downstream Action                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **`ESCALATED_TO_HUMAN`** | `effectiveConfidence < 0.72` **OR** `priority == "critical"` **OR** `category == "security_incident"` **OR** (`sentiment == "angry"` & `priority == "high"`) **OR** `hasSensitivePaymentData` **OR** `citations.length == 0` **OR** any Rule Engine failure **OR** `injectionRiskScore >= 0.70` | Emits `ticket:escalated` via Socket.io, blocks auto-send, assigns supervisor queue      |
+| **`AI_DRAFT_READY`**     | `0.72 <= effectiveConfidence < 0.88` (and zero policy/security flags)                                                                                                                                                                                                                           | Surfaces cited draft inside Agent Copilot UI for explicit human review/edit             |
+| **`AUTO_SEND_ELIGIBLE`** | `effectiveConfidence >= 0.88`, `citations.length >= 1`, `policyFlags.length == 0`, `requiresHumanReview == false`, **AND** `tenant.auto_reply_enabled == true`                                                                                                                                  | Dispatches via `notification-dispatch` queue (SES/SMTP/Webhook) after suppression check |
 
 ### Prompt Injection, Quota & Circuit-Breaker Safeguards
+
 - **Input Sanitization & Nonce Isolation:** `NFKC` normalization, zero-width/bidi stripping, heuristic injection detection, randomized `<untrusted_ticket_data nonce="...">` wrappers, and read-only retrieval access.
 - **Atomic Daily Token Budget:** Checks `pd:t:{tid}:ai_tokens:{YYYYMMDD}` via Redis `INCRBY` against `tenants.ai_token_budget_daily` (`250,000`). If exhausted pre-call -> routes cleanly to deterministic rule-based classifier (`AI_QUOTA_EXHAUSTED`); if exhausted mid-stream -> closes current sentence gracefully and marks `escalated`.
 - **Circuit Breaker:** Per-provider circuit breaker (`CLOSED -> OPEN -> HALF_OPEN` after 5 upstream failures in 30s) falls back to deterministic rule-based triage (`fallbackUsed: true`).
@@ -88,6 +101,7 @@ export const TriageDecisionSchema = z.object({
 ## 4. Offline AI Golden Evaluation Harness (`tests/ai-evals/`)
 
 Executed in CI on every prompt or model change against **30+ labeled benchmark cases** (adversarial prompt injections, Luhn card edge cases, Stripe refund policy hallucinations, empty KB fallback, and cross-tenant isolation prompts):
+
 - **`False Auto-Send Rate == 0%`** (critical, ungrounded, PII, or injection cases must never return `AUTO_SEND_ELIGIBLE`)
 - **PII Scrub Recall `== 100%`** on Luhn cards, JWTs, PAN/SSN, and emails
 - **Citation Integrity `== 100%`** (zero fabricated `chunkId`/`docId` references)
