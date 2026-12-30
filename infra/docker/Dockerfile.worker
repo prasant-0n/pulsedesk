@@ -1,5 +1,5 @@
 FROM node:22-alpine AS base
-RUN apk add --no-cache dumb-init openssl
+RUN apk upgrade --no-cache && apk add --no-cache dumb-init openssl
 WORKDIR /app
 
 FROM base AS deps
@@ -20,11 +20,13 @@ RUN npm run db:generate --workspace=@pulsedesk/db \
   && npm run build --workspace=@pulsedesk/shared \
   && npm run build --workspace=@pulsedesk/db \
   && npm run build --workspace=@pulsedesk/worker \
-  && npm prune --omit=dev --workspace=@pulsedesk/shared --workspace=@pulsedesk/db --workspace=@pulsedesk/worker --include-workspace-root
+  && npm prune --omit=dev --workspace=@pulsedesk/shared --workspace=@pulsedesk/db --workspace=@pulsedesk/worker --include-workspace-root \
+  && rm -rf /app/node_modules/prisma /app/node_modules/@prisma/config /app/node_modules/deepmerge-ts /app/node_modules/effect /app/node_modules/.bin/prisma
 
 FROM base AS runner
 ENV NODE_ENV=production
-RUN chown -R node:node /app
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* \
+  && chown -R node:node /app
 USER node
 COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
