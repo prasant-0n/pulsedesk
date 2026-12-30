@@ -4,6 +4,8 @@ metadata:
   name: pulsedesk-api
   labels:
     app: pulsedesk-api
+    app.kubernetes.io/name: pulsedesk-api
+    app.kubernetes.io/part-of: pulsedesk-ai
 spec:
   replicas: 2
   selector:
@@ -13,37 +15,82 @@ spec:
     metadata:
       labels:
         app: pulsedesk-api
+        app.kubernetes.io/name: pulsedesk-api
+        app.kubernetes.io/part-of: pulsedesk-ai
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.io/pulsedesk/api:latest
+          image: ghcr.io/prasant-0n/pulsedesk-api:latest
+          imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 4000
+            - name: http
+              containerPort: 4000
+              protocol: TCP
           envFrom:
             - secretRef:
                 name: pulsedesk-runtime-secrets
-          livenessProbe:
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
             httpGet:
               path: /api/v1/health/live
-              port: 4000
-            initialDelaySeconds: 10
-            periodSeconds: 15
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
           readinessProbe:
             httpGet:
               path: /api/v1/health/ready
-              port: 4000
-            initialDelaySeconds: 10
+              port: http
+            initialDelaySeconds: 5
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
           resources:
             requests:
               cpu: 250m
               memory: 384Mi
             limits:
-              cpu: "1"
+              cpu: '1'
               memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulsedesk-api
+  labels:
+    app: pulsedesk-api
+    app.kubernetes.io/name: pulsedesk-api
+    app.kubernetes.io/part-of: pulsedesk-ai
+spec:
+  type: ClusterIP
+  selector:
+    app: pulsedesk-api
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+      protocol: TCP
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -51,6 +98,8 @@ metadata:
   name: pulsedesk-worker
   labels:
     app: pulsedesk-worker
+    app.kubernetes.io/name: pulsedesk-worker
+    app.kubernetes.io/part-of: pulsedesk-ai
 spec:
   replicas: 2
   selector:
@@ -60,22 +109,49 @@ spec:
     metadata:
       labels:
         app: pulsedesk-worker
+        app.kubernetes.io/name: pulsedesk-worker
+        app.kubernetes.io/part-of: pulsedesk-ai
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: worker
-          image: ghcr.io/pulsedesk/worker:latest
+          image: ghcr.io/prasant-0n/pulsedesk-worker:latest
+          imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
                 name: pulsedesk-runtime-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - >-
+                  const fs = require('node:fs');
+                  const up = fs.readdirSync('/proc').some((p) => /^\d+$/.test(p) && fs.readFileSync('/proc/' + p + '/cmdline', 'utf8').includes('apps/worker/dist/main.js'));
+                  process.exit(up ? 0 : 1);
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
               cpu: 250m
               memory: 384Mi
             limits:
-              cpu: "1"
+              cpu: '1'
               memory: 1Gi
 ---
 apiVersion: apps/v1
@@ -84,6 +160,8 @@ metadata:
   name: pulsedesk-web
   labels:
     app: pulsedesk-web
+    app.kubernetes.io/name: pulsedesk-web
+    app.kubernetes.io/part-of: pulsedesk-ai
 spec:
   replicas: 2
   selector:
@@ -93,15 +171,54 @@ spec:
     metadata:
       labels:
         app: pulsedesk-web
+        app.kubernetes.io/name: pulsedesk-web
+        app.kubernetes.io/part-of: pulsedesk-ai
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/pulsedesk/web:latest
+          image: ghcr.io/prasant-0n/pulsedesk-web:latest
+          imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3000
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
           resources:
             requests:
               cpu: 150m
@@ -109,6 +226,24 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulsedesk-web
+  labels:
+    app: pulsedesk-web
+    app.kubernetes.io/name: pulsedesk-web
+    app.kubernetes.io/part-of: pulsedesk-ai
+spec:
+  type: ClusterIP
+  selector:
+    app: pulsedesk-web
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -119,6 +254,16 @@ spec:
   selector:
     matchLabels:
       app: pulsedesk-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pulsedesk-web-pdb
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: pulsedesk-web
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

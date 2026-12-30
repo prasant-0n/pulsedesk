@@ -3,10 +3,12 @@ RUN apk add --no-cache dumb-init openssl
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/db/package.json ./packages/db/
+COPY apps/api/package.json ./apps/api/
 COPY apps/worker/package.json ./apps/worker/
+COPY apps/web/package.json ./apps/web/
 RUN npm ci --workspace=@pulsedesk/shared --workspace=@pulsedesk/db --workspace=@pulsedesk/worker --include-workspace-root
 
 FROM deps AS build
@@ -17,14 +19,22 @@ COPY apps/worker ./apps/worker
 RUN npm run db:generate --workspace=@pulsedesk/db \
   && npm run build --workspace=@pulsedesk/shared \
   && npm run build --workspace=@pulsedesk/db \
-  && npm run build --workspace=@pulsedesk/worker
+  && npm run build --workspace=@pulsedesk/worker \
+  && npm prune --omit=dev --workspace=@pulsedesk/shared --workspace=@pulsedesk/db --workspace=@pulsedesk/worker --include-workspace-root
 
 FROM base AS runner
 ENV NODE_ENV=production
+RUN chown -R node:node /app
 USER node
+COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/packages ./packages
-COPY --from=build --chown=node:node /app/apps/worker/dist ./apps/worker/dist
+COPY --from=build --chown=node:node /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=build --chown=node:node /app/packages/shared/dist ./packages/shared/dist
+COPY --from=build --chown=node:node /app/packages/db/package.json ./packages/db/package.json
+COPY --from=build --chown=node:node /app/packages/db/dist ./packages/db/dist
 COPY --from=build --chown=node:node /app/apps/worker/package.json ./apps/worker/package.json
+COPY --from=build --chown=node:node /app/apps/worker/dist ./apps/worker/dist
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "import('node:fs').then(async ({readdirSync,readFileSync})=>{const up=readdirSync('/proc').some((p)=>/^\\d+$/.test(p)&&readFileSync('/proc/'+p+'/cmdline','utf8').includes('apps/worker/dist/main.js'));if(!up)process.exit(1);const {default:Redis}=await import('ioredis');const r=new Redis(process.env.REDIS_URL||'redis://127.0.0.1:6379',{lazyConnect:true,connectTimeout:2000,maxRetriesPerRequest:1});try{await r.connect();const res=await r.ping();await r.quit();process.exit(res==='PONG'?0:1);}catch{process.exit(1);}});"]
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "apps/worker/dist/main.js"]
