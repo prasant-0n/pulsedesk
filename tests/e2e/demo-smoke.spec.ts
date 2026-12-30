@@ -6,7 +6,9 @@ test.describe('PulseDesk AI Demo Sandbox E2E Smoke', () => {
   }) => {
     // 1. Landing page -> 1-click Demo Sandbox launch
     await page.goto('/');
-    await expect(page.getByText('Multi-Tenant AI Support, RAG Triage & Telemetry Console')).toBeVisible();
+    await expect(
+      page.getByText('Multi-Tenant AI Support, RAG Triage & Telemetry Console'),
+    ).toBeVisible();
 
     await page.getByRole('button', { name: /Launch Live Demo Sandbox/i }).click();
     await page.waitForURL(/\/t\/fintech-ops-demo\/overview/);
@@ -27,7 +29,9 @@ test.describe('PulseDesk AI Demo Sandbox E2E Smoke', () => {
     await expect(page.getByText(/SSE Stage:/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Grounded KB Citations')).toBeVisible({ timeout: 10_000 });
     const draftBox = page.locator('textarea');
-    await expect(draftBox).toHaveValue(/PulseDesk Support|Policy|SLA|dispute/i, { timeout: 10_000 });
+    await expect(draftBox).toHaveValue(/PulseDesk Support|Policy|SLA|dispute/i, {
+      timeout: 10_000,
+    });
 
     // 4. Knowledge RAG RRF Inspector
     await page.getByRole('link', { name: 'Knowledge RAG', exact: true }).click();
@@ -35,7 +39,20 @@ test.describe('PulseDesk AI Demo Sandbox E2E Smoke', () => {
     await page.getByRole('button', { name: 'Inspect RRF' }).click();
     await expect(page.getByText(/vec=.*bm25=.*rrf=/).first()).toBeVisible({ timeout: 10_000 });
 
-    // 5. Queue Ops & Readiness
+    // 5. Webhook Integrations & DLQ Replay
+    await page.getByRole('link', { name: 'Integrations', exact: true }).click();
+    await page.waitForURL(/\/t\/fintech-ops-demo\/integrations/);
+    await expect(
+      page.getByRole('heading', { name: /Webhook Integrations & DLQ Replay/i }),
+    ).toBeVisible();
+
+    // 6. Security, RBAC & Audit Logs (verifies AGENT role denial boundary)
+    await page.getByRole('link', { name: 'Security & Audit', exact: true }).click();
+    await page.waitForURL(/\/t\/fintech-ops-demo\/security/);
+    await expect(page.getByRole('heading', { name: /Security, RBAC & Audit Logs/i })).toBeVisible();
+    await expect(page.getByText(/FORBIDDEN/)).toBeVisible({ timeout: 10_000 });
+
+    // 7. Queue Ops & Readiness
     await page.getByRole('link', { name: 'Queue Ops', exact: true }).click();
     await page.waitForURL(/\/t\/fintech-ops-demo\/ops/);
     await expect(page.getByText('webhook-ingest')).toBeVisible();

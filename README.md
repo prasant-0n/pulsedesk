@@ -2,6 +2,9 @@
 
 **Multi-Tenant Real-Time AI Support, Knowledge Triage & Telemetry Operations Platform**
 
+[![CI/CD Pipeline](https://github.com/prasant-0n/pulsedesk/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/prasant-0n/pulsedesk/actions/workflows/ci-cd.yml)
+[![CodeQL](https://github.com/prasant-0n/pulsedesk/actions/workflows/codeql.yml/badge.svg)](https://github.com/prasant-0n/pulsedesk/actions/workflows/codeql.yml)
+[![Release](https://github.com/prasant-0n/pulsedesk/actions/workflows/release.yml/badge.svg)](https://github.com/prasant-0n/pulsedesk/actions/workflows/release.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-22_LTS-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
@@ -11,7 +14,7 @@
 [![Socket.io](https://img.shields.io/badge/Socket.io-Redis_Adapter-010101?style=flat-square&logo=socket.io&logoColor=white)](https://socket.io/)
 [![Docker](https://img.shields.io/badge/Docker-Multi_Stage-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
-> **Status:** Production Architecture Specification & Engineering Blueprint  
+> **Status:** Live Full-Stack Production Implementation (Verified Unit, AI Golden Evals, OpenAPI Contract, Socket.io Isolation, PostgreSQL RLS Concurrency & Playwright E2E)  
 > **Empirical Grounding:** Designed directly from a **10,320-job December 2026 Naukri market scan** (`1,839` strict Node.js Backend & Fullstack roles; `179` deep multi-paragraph JDs analyzed).
 
 ---
@@ -47,19 +50,19 @@ Rather than building a generic CRUD portfolio clone, **PulseDesk AI** was archit
 
 ### Market Demand Signals Mapped to Product Capabilities
 
-| Observed Market Signal (`dec30_10k_project_demand_stats.json`) | Full JDs (`n=179`) | Backend (`n=78`) | Fullstack (`n=101`) | Strict Pool (`n=1,839`) | Real JD Anchors & Architectural Response |
-|---|---:|---:|---:|---:|---|
-| **Full-Stack Dashboards (React/Next.js + Node)** | **74.3%** | 52.6% | **91.1%** | 57.2% | *Liquidity Services, Incorp Advisory, Infosys* -> Next.js App Router SSR console + live telemetry islands |
-| **Cloud-Native (AWS + Docker + K8s + CI/CD)** | **67.0%** | **61.5%** | **71.3%** | 47.4% | *First American, Docmachine, Incorp* -> Non-root multi-stage Alpine Docker + ECS/RDS/ElastiCache + GitHub Actions |
-| **Scalable RESTful & Microservices APIs** | **55.3%** | **47.4%** | **61.4%** | 35.5% | *Infosys, Docmachine* -> Decoupled API Gateway + Async BullMQ Worker Service + OpenAPI 3.1 (`zod-to-openapi`) |
-| **Third-Party Integrations & Webhooks** | **44.7%** | **42.3%** | **46.5%** | 31.7% | *Hardee Software, Opsmaven* -> Inbound HMAC-SHA256 webhook ingestion + SSRF-safe outbound dispatch & DLQ replay |
-| **Multi-Tenant Auth, RBAC & Compliance** | **40.8%** | **37.2%** | **43.6%** | 25.8% | *Opsmaven, Incorp Advisory* -> PostgreSQL Row-Level Security (RLS) + RS256 JWT rotation + OIDC PKCE + immutable audit log |
-| **MongoDB / Mongoose Storage** | **40.2%** | **30.8%** | **47.5%** | 21.7% | *Verdantis, Docmachine, Ramxora.AI, Grazitti* -> MongoDB for KB chunks/vector search, webhook payloads & AI run telemetry |
-| **PostgreSQL Transactional Core** | **28.5%** | **33.3%** | 24.8% | 16.9% | *Infosys, Backend Core* -> PostgreSQL ACID state for tenants, RBAC, refresh token families (`FOR UPDATE`) & tickets |
-| **Automated Testing & Monitoring** | **25.1%** | **28.2%** | 22.8% | 15.8% | *First American, Opsmaven* -> Vitest unit + Testcontainers concurrency/RLS + Socket.io isolation + Prometheus `/metrics` |
-| **B2B SaaS / Fintech / Analytics Domains** | **21.2–24.6%** | **21.8–25.6%** | **20.8–26.7%** | 11.5–13.3% | Multi-tenant SaaS operations, SLA compliance, signed webhooks & real-time telemetry dashboards |
-| **AI / GenAI / LLM / RAG / Agent Workflows** | **20.1%** *(15.1% tech)* | **30.8%** *(21.8% tech)* | 11.9% *(10.9% tech)* | 12.8% | *Suzva Software ("LLM Output Control"), Hardee ("PII redaction + Claude"), Ramxora.AI, Grazitti* -> Pure TS RAG + Zod guardrails |
-| **Async Queues & Real-Time WebSockets** | **19.6% / 11.2%** | **24.4% / 7.7%** | 15.8% / **13.9%** | 13.8% / 4.6% | *Syntronix ("Socket.io"), Grazitti ("Redis/queues")* -> BullMQ + DLQ + `@socket.io/redis-adapter` + SSE streaming |
+| Observed Market Signal (`dec30_10k_project_demand_stats.json`) |       Full JDs (`n=179`) |         Backend (`n=78`) |  Fullstack (`n=101`) | Strict Pool (`n=1,839`) | Real JD Anchors & Architectural Response                                                                                         |
+| -------------------------------------------------------------- | -----------------------: | -----------------------: | -------------------: | ----------------------: | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Full-Stack Dashboards (React/Next.js + Node)**               |                **74.3%** |                    52.6% |            **91.1%** |                   57.2% | _Liquidity Services, Incorp Advisory, Infosys_ -> Next.js App Router SSR console + live telemetry islands                        |
+| **Cloud-Native (AWS + Docker + K8s + CI/CD)**                  |                **67.0%** |                **61.5%** |            **71.3%** |                   47.4% | _First American, Docmachine, Incorp_ -> Non-root multi-stage Alpine Docker + ECS/RDS/ElastiCache + GitHub Actions                |
+| **Scalable RESTful & Microservices APIs**                      |                **55.3%** |                **47.4%** |            **61.4%** |                   35.5% | _Infosys, Docmachine_ -> Decoupled API Gateway + Async BullMQ Worker Service + OpenAPI 3.1 (`zod-to-openapi`)                    |
+| **Third-Party Integrations & Webhooks**                        |                **44.7%** |                **42.3%** |            **46.5%** |                   31.7% | _Hardee Software, Opsmaven_ -> Inbound HMAC-SHA256 webhook ingestion + SSRF-safe outbound dispatch & DLQ replay                  |
+| **Multi-Tenant Auth, RBAC & Compliance**                       |                **40.8%** |                **37.2%** |            **43.6%** |                   25.8% | _Opsmaven, Incorp Advisory_ -> PostgreSQL Row-Level Security (RLS) + RS256 JWT rotation + OIDC PKCE + immutable audit log        |
+| **MongoDB / Mongoose Storage**                                 |                **40.2%** |                **30.8%** |            **47.5%** |                   21.7% | _Verdantis, Docmachine, Ramxora.AI, Grazitti_ -> MongoDB for KB chunks/vector search, webhook payloads & AI run telemetry        |
+| **PostgreSQL Transactional Core**                              |                **28.5%** |                **33.3%** |                24.8% |                   16.9% | _Infosys, Backend Core_ -> PostgreSQL ACID state for tenants, RBAC, refresh token families (`FOR UPDATE`) & tickets              |
+| **Automated Testing & Monitoring**                             |                **25.1%** |                **28.2%** |                22.8% |                   15.8% | _First American, Opsmaven_ -> Vitest unit + Testcontainers concurrency/RLS + Socket.io isolation + Prometheus `/metrics`         |
+| **B2B SaaS / Fintech / Analytics Domains**                     |           **21.2–24.6%** |           **21.8–25.6%** |       **20.8–26.7%** |              11.5–13.3% | Multi-tenant SaaS operations, SLA compliance, signed webhooks & real-time telemetry dashboards                                   |
+| **AI / GenAI / LLM / RAG / Agent Workflows**                   | **20.1%** _(15.1% tech)_ | **30.8%** _(21.8% tech)_ | 11.9% _(10.9% tech)_ |                   12.8% | _Suzva Software ("LLM Output Control"), Hardee ("PII redaction + Claude"), Ramxora.AI, Grazitti_ -> Pure TS RAG + Zod guardrails |
+| **Async Queues & Real-Time WebSockets**                        |        **19.6% / 11.2%** |         **24.4% / 7.7%** |    15.8% / **13.9%** |            13.8% / 4.6% | _Syntronix ("Socket.io"), Grazitti ("Redis/queues")_ -> BullMQ + DLQ + `@socket.io/redis-adapter` + SSE streaming                |
 
 ---
 
@@ -98,38 +101,38 @@ PulseDesk AI uses **PostgreSQL** for strict ACID multi-tenant relational state a
 
 Every tenant-scoped table includes `tenant_id UUID NOT NULL` with composite `(tenant_id, id)` and `(tenant_id, created_at DESC)` indexes. Inside every Prisma transaction, a client extension runs `SELECT set_config('app.current_tenant_id', $1, true)` so PostgreSQL RLS policies enforce kernel-level isolation even if an application `WHERE` clause is omitted.
 
-| Table | Purpose & Concurrency Controls | Key Constraints & Indexes |
-|---|---|---|
-| `tenants` | Organization slug, plan tier, encrypted HMAC key metadata, RPM & daily AI token budgets | `UNIQUE(slug)` |
-| `users` & `tenant_memberships` | User identity (`Argon2id` hash) + tenant role (`OWNER`, `ADMIN`, `AGENT`, `VIEWER`) | `UNIQUE(tenant_id, user_id)` |
-| `refresh_tokens` | Opaque 256-bit token SHA-256 hash + `family_id`, `used_at`, `revoked_at` (locked via `SELECT ... FOR UPDATE` on refresh) | `UNIQUE(token_hash)`, `(family_id)` |
-| `oauth_clients` | M2M `client_id` + Argon2id `client_secret_hash` + allowed scopes | `UNIQUE(client_id)`, `(tenant_id)` |
-| `tickets` | Canonical operational ticket state, SLA deadline, optimistic concurrency `version` (`If-Match` header) | `(tenant_id, status, priority, created_at DESC)`, `UNIQUE(tenant_id, source, external_ref)` |
-| `webhook_endpoints` | Registered outbound HTTPS targets (SSRF-validated), subscribed event arrays, dual-secret rotation state | `(tenant_id, active)` |
+| Table                          | Purpose & Concurrency Controls                                                                                           | Key Constraints & Indexes                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `tenants`                      | Organization slug, plan tier, encrypted HMAC key metadata, RPM & daily AI token budgets                                  | `UNIQUE(slug)`                                                                              |
+| `users` & `tenant_memberships` | User identity (`Argon2id` hash) + tenant role (`OWNER`, `ADMIN`, `AGENT`, `VIEWER`)                                      | `UNIQUE(tenant_id, user_id)`                                                                |
+| `refresh_tokens`               | Opaque 256-bit token SHA-256 hash + `family_id`, `used_at`, `revoked_at` (locked via `SELECT ... FOR UPDATE` on refresh) | `UNIQUE(token_hash)`, `(family_id)`                                                         |
+| `oauth_clients`                | M2M `client_id` + Argon2id `client_secret_hash` + allowed scopes                                                         | `UNIQUE(client_id)`, `(tenant_id)`                                                          |
+| `tickets`                      | Canonical operational ticket state, SLA deadline, optimistic concurrency `version` (`If-Match` header)                   | `(tenant_id, status, priority, created_at DESC)`, `UNIQUE(tenant_id, source, external_ref)` |
+| `webhook_endpoints`            | Registered outbound HTTPS targets (SSRF-validated), subscribed event arrays, dual-secret rotation state                  | `(tenant_id, active)`                                                                       |
 
 ### B. MongoDB Collections (`Mongoose` + ESR Compound Indexes + Atlas Search)
 
 All Mongoose schemas enforce a mandatory `tenantId` query-hook plugin with `tenantId` as the leading compound index key (Equality-Sort-Range rule):
 
-| Collection | Stored Document Shape | Compound Indexes & TTL |
-|---|---|---|
-| `webhook_events` | Immutable inbound payload (`payloadHash`, `headers`, `rawPayload`, `status`, `attemptCount`, `traceId`) | `UNIQUE(tenantId, source, idempotencyKey)`, `(tenantId, status, receivedAt DESC)`, TTL `expiresAt` (`expireAfterSeconds: 0`) |
-| `kb_chunks` | Chunked KB Markdown (`sectionPath`, `category`, `visibility`, `chunkHash`, scrubbed `content`, `embedding: number[1536]`) | Atlas Vector Index `kb_vector_idx` (`cosine`, pre-filtered on `tenantId`, `status`, `visibility`) + Atlas Lucene Index `kb_bm25_idx` |
-| `ai_run_audits` | Model, token counts, USD cost, latency, `effectiveConfidence`, `escalationReason`, `ruleViolations[]` (zero raw PII) | `(tenantId, ticketId, createdAt DESC)`, `(tenantId, createdAt DESC)` |
-| `audit_logs` | Append-only security/admin trail (`actorType`, `actorId`, `action`, `resourceType`, `beforeHash`, `afterDiff`, `correlationId`) | `(tenantId, resourceType, resourceId, createdAt DESC)`, TTL `expiresAt` (`expireAfterSeconds: 0`) |
+| Collection       | Stored Document Shape                                                                                                           | Compound Indexes & TTL                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `webhook_events` | Immutable inbound payload (`payloadHash`, `headers`, `rawPayload`, `status`, `attemptCount`, `traceId`)                         | `UNIQUE(tenantId, source, idempotencyKey)`, `(tenantId, status, receivedAt DESC)`, TTL `expiresAt` (`expireAfterSeconds: 0`)         |
+| `kb_chunks`      | Chunked KB Markdown (`sectionPath`, `category`, `visibility`, `chunkHash`, scrubbed `content`, `embedding: number[1536]`)       | Atlas Vector Index `kb_vector_idx` (`cosine`, pre-filtered on `tenantId`, `status`, `visibility`) + Atlas Lucene Index `kb_bm25_idx` |
+| `ai_run_audits`  | Model, token counts, USD cost, latency, `effectiveConfidence`, `escalationReason`, `ruleViolations[]` (zero raw PII)            | `(tenantId, ticketId, createdAt DESC)`, `(tenantId, createdAt DESC)`                                                                 |
+| `audit_logs`     | Append-only security/admin trail (`actorType`, `actorId`, `action`, `resourceType`, `beforeHash`, `afterDiff`, `correlationId`) | `(tenantId, resourceType, resourceId, createdAt DESC)`, TTL `expiresAt` (`expireAfterSeconds: 0`)                                    |
 
 ### C. Redis Keyspace & Queue Topology
 
-| Key / Queue Pattern | Redis Type | Role & Guarantees |
-|---|---|---|
-| `bull:webhook-ingest:*` | BullMQ (`ZSET` + `HASH`) | 5 attempts, exponential backoff (`2^n * 1000ms` + jitter), deterministic `jobId = "${tenantId}:${source}:${idempotencyKey}"` |
-| `bull:ai-triage:*` | BullMQ (`ZSET` + `HASH`) | Isolates variable LLM latency & timeouts from fast webhook persistence |
-| `bull:webhook-dispatch:*` | BullMQ (`ZSET` + `HASH`) | Outbound delivery with 5s/30s/2m/15m/1h backoff before Dead-Letter Queue (`webhook-dlq`) |
-| `bull:sla-monitor:*` | BullMQ Delayed Jobs | Deterministic IDs (`sla-warn:${ticketId}:v${ver}`, `sla-breach:${ticketId}:v${ver}`) cancelled on first human reply |
-| `pd:t:{tid}:idem:{src}:{key}` | `STRING` (`SET NX PX`) | L1 24h idempotency fast-path (`86,400,000 ms`) prior to MongoDB unique-index enforcement |
-| `pd:t:{tid}:rl:{src}` | `ZSET` (Lua script) | Atomic per-tenant sliding-window rate limiter returning `429` + `Retry-After` |
-| `pd:emb:v1:{model}:{sha256}` | `STRING` | Deterministic embedding cache (7d TTL for KB chunks, 1h TTL for ticket queries) |
-| `pd:t:{tid}:presence:{ticketId}` | `HASH` (`45s` TTL) | Ephemeral active agent viewers/drafters synced across Socket.io pods |
+| Key / Queue Pattern              | Redis Type               | Role & Guarantees                                                                                                            |
+| -------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `bull:webhook-ingest:*`          | BullMQ (`ZSET` + `HASH`) | 5 attempts, exponential backoff (`2^n * 1000ms` + jitter), deterministic `jobId = "${tenantId}:${source}:${idempotencyKey}"` |
+| `bull:ai-triage:*`               | BullMQ (`ZSET` + `HASH`) | Isolates variable LLM latency & timeouts from fast webhook persistence                                                       |
+| `bull:webhook-dispatch:*`        | BullMQ (`ZSET` + `HASH`) | Outbound delivery with 5s/30s/2m/15m/1h backoff before Dead-Letter Queue (`webhook-dlq`)                                     |
+| `bull:sla-monitor:*`             | BullMQ Delayed Jobs      | Deterministic IDs (`sla-warn:${ticketId}:v${ver}`, `sla-breach:${ticketId}:v${ver}`) cancelled on first human reply          |
+| `pd:t:{tid}:idem:{src}:{key}`    | `STRING` (`SET NX PX`)   | L1 24h idempotency fast-path (`86,400,000 ms`) prior to MongoDB unique-index enforcement                                     |
+| `pd:t:{tid}:rl:{src}`            | `ZSET` (Lua script)      | Atomic per-tenant sliding-window rate limiter returning `429` + `Retry-After`                                                |
+| `pd:emb:v1:{model}:{sha256}`     | `STRING`                 | Deterministic embedding cache (7d TTL for KB chunks, 1h TTL for ticket queries)                                              |
+| `pd:t:{tid}:presence:{ticketId}` | `HASH` (`45s` TTL)       | Ephemeral active agent viewers/drafters synced across Socket.io pods                                                         |
 
 ---
 
@@ -161,7 +164,7 @@ sequenceDiagram
 ```
 
 1. **Heading-Aware Chunking (`src/ai/rag/chunker.ts`):** Normalizes Markdown/HTML, preserves `#`/`##`/`###` breadcrumbs (`450` target tokens, `60`-token overlap), hashes `sha256(tenantId + docId + normalizedText)` to skip unchanged chunks on updates.
-2. **PII & Payment Redaction (`src/ai/security/piiRedactor.ts`):** Runs *before* vector embedding, LLM prompting, and telemetry/audit logging:
+2. **PII & Payment Redaction (`src/ai/security/piiRedactor.ts`):** Runs _before_ vector embedding, LLM prompting, and telemetry/audit logging:
    - Luhn-verified 13–19 digit card numbers -> `[REDACTED_CARD]` (irreversible)
    - JWTs, `sk-...`, `pk_live_...`, AWS `AKIA...` -> `[REDACTED_SECRET]` (irreversible)
    - Emails, phones, SSN/PAN/Aadhaar, IP addresses -> `[REDACTED_EMAIL]`, `[REDACTED_PHONE]`, `[REDACTED_GOV_ID]`, `[REDACTED_IP]`
@@ -176,24 +179,37 @@ Directly implements real-world recruiter requirements for **LLM Output Control**
 
 ```ts
 export const TriageDecisionSchema = z.object({
-  category: z.enum(["billing", "technical_bug", "account_access", "feature_request", "security_incident", "other"]),
-  priority: z.enum(["low", "medium", "high", "critical"]),
-  sentiment: z.enum(["positive", "neutral", "frustrated", "angry"]),
+  category: z.enum([
+    'billing',
+    'technical_bug',
+    'account_access',
+    'feature_request',
+    'security_incident',
+    'other',
+  ]),
+  priority: z.enum(['low', 'medium', 'high', 'critical']),
+  sentiment: z.enum(['positive', 'neutral', 'frustrated', 'angry']),
   confidence: z.number().min(0).max(1),
   summary: z.string().min(10).max(400),
   draftReply: z.string().min(1).max(3000),
-  citations: z.array(z.object({
-    chunkId: z.string().min(1),
-    docId: z.string().min(1),
-    quote: z.string().min(5).max(300),
-  })),
+  citations: z.array(
+    z.object({
+      chunkId: z.string().min(1),
+      docId: z.string().min(1),
+      quote: z.string().min(5).max(300),
+    }),
+  ),
   suggestedTags: z.array(z.string().max(32)).max(6),
   requiresHumanReview: z.boolean(),
   escalationReason: z.enum([
-    "NONE", "LOW_CONFIDENCE", "INSUFFICIENT_KB_EVIDENCE",
-    "CRITICAL_PRIORITY", "SECURITY_OR_COMPLIANCE",
-    "PAYMENT_OR_REFUND_RISK", "PROMPT_INJECTION_DETECTED",
-    "SCHEMA_OR_POLICY_VIOLATION"
+    'NONE',
+    'LOW_CONFIDENCE',
+    'INSUFFICIENT_KB_EVIDENCE',
+    'CRITICAL_PRIORITY',
+    'SECURITY_OR_COMPLIANCE',
+    'PAYMENT_OR_REFUND_RISK',
+    'PROMPT_INJECTION_DETECTED',
+    'SCHEMA_OR_POLICY_VIOLATION',
   ]),
   policyFlags: z.array(z.string()),
 });
@@ -212,11 +228,13 @@ export const TriageDecisionSchema = z.object({
 ## 5. Real-Time Layer: SSE Streaming & Socket.io Room Topology
 
 ### 5.1 SSE AI Triage Stream (`POST /api/v1/tenants/:tenantId/tickets/:ticketId/ai-triage/stream`)
+
 - **Headers:** `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`, `15s` heartbeat `: ping\n\n`.
 - **Backpressure & Cost Control:** Subscribes to `req.on("close")` to trigger `AbortController.abort()`, immediately cancelling upstream LLM/embedding fetches on client disconnect.
 - **Typed Event Frames:** `stage` (`pii_redaction | rag_retrieval | llm_streaming | guardrail_validation`) -> `retrieval` (matched chunk metadata) -> `token` (incremental `draftReply` deltas) -> `structured_result` (validated `TriageDecision`, `effectiveConfidence`, token/cost metrics) or `escalated` -> `done`.
 
 ### 5.2 Socket.io + `@socket.io/redis-adapter` Room Topology
+
 - **Auth Handshake (`io.use`):** Extracts RS256 Bearer JWT from `socket.handshake.auth.token`, checks Redis revocation status, and derives all room joins strictly server-side from verified `socket.data.tenantId` and `socket.data.role` (clients cannot subscribe arbitrarily).
 - **Isolated Room Hierarchy:**
   - `tenant:{tenantId}:triage` — Live ticket arrivals, AI triage results, status transitions (`ticket:created`, `ticket:triaged`, `ticket:updated`)
@@ -229,6 +247,7 @@ export const TriageDecisionSchema = z.object({
 ## 6. Webhook Security, Idempotency & Backpressure Engineering
 
 ### Inbound Provider Webhooks (`POST /api/v1/webhooks/inbound/:source`)
+
 1. **Cryptographic Verification:** Captures raw bytes (`express.raw({ limit: '256kb' })`), verifies timestamp skew (`<= 300s`), computes `HMAC-SHA256("${timestamp}.${rawBody}")` using `crypto.timingSafeEqual` against active + rotated tenant keys.
 2. **Dual-Layer Idempotency:**
    - **L1 (Redis):** `SET pd:t:{tid}:idem:{source}:{key} {traceId} NX PX 86400000` deduplicates retries immediately (`200 OK { deduplicated: true }`).
@@ -236,6 +255,7 @@ export const TriageDecisionSchema = z.object({
 3. **Backpressure & DLQ Recovery:** Atomic Redis `ZSET` sliding-window limiter (`429 + Retry-After`), soft queue threshold defers non-critical AI enrichment (`AI_DEFERRED`) before shedding low-priority ingress (`503`), and exhausted retries move into `webhook-dlq` for operator inspection and audited replay.
 
 ### Outbound Tenant Webhooks (`POST /api/v1/webhooks`)
+
 - **SSRF Prevention:** DNS-resolves host before connecting, rejects private/loopback/link-local/cloud-metadata CIDRs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, `169.254.169.254/32`, `::1`, `fc00::/7`), blocks HTTP redirects, enforces `5s` timeout and HTTPS-only in production.
 
 ---
@@ -252,6 +272,7 @@ export const TriageDecisionSchema = z.object({
 ## 8. Full-Stack Next.js Telemetry Console & OpenAPI 3.1 Contract
 
 ### Dashboard Routes (`/t/[tenantSlug]/...`)
+
 - `/overview` — SSR initial KPIs + Socket.io live P50/P95 latency, RPS, error budget burn, SLA breach risk, and AI deflection metrics.
 - `/tickets` & `/tickets/[id]` — Split-pane cursor-paginated queue, live SLA countdowns, multi-agent presence locks, optimistic locking (`If-Match`), AI Copilot SSE drawer with inline KB citations, and correlated `correlationId` timeline.
 - `/knowledge` — Upload Markdown/PDF/JSON runbooks, BullMQ chunking/embedding job status, and live hybrid RAG retrieval inspector.
@@ -262,19 +283,20 @@ export const TriageDecisionSchema = z.object({
 
 Auto-generated directly from runtime Zod schemas via `@asteasolutions/zod-to-openapi`:
 
-| Domain | Endpoints | Key Protections |
-|---|---|---|
-| **Auth & OAuth2** | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/oauth/:provider/start\|callback`, `POST /oauth/token`, `GET /.well-known/jwks.json` | 5 req/min/IP login limit, PKCE + `nonce`, refresh `family_id` reuse revocation |
-| **Tickets & AI** | `GET /tickets`, `POST /tickets`, `PATCH /tickets/:id`, `POST /tenants/:tid/tickets/:id/ai-triage/stream` | PostgreSQL RLS, `Idempotency-Key` (24h), `If-Match` version lock (`409`), per-tenant AI quota |
-| **Knowledge & RAG** | `POST /kb/documents`, `GET /kb/documents`, `POST /kb/search-debug` | BullMQ async `kb-indexing`, mandatory pre-filtered `tenantId` vector + BM25 RRF |
-| **Webhooks & Telemetry** | `POST /webhooks/inbound/:source`, `GET\|POST /webhooks`, `POST /webhooks/deliveries/:id/replay`, `GET /telemetry/overview`, `POST /telemetry/events` | Raw-body HMAC-SHA256 + `300s` replay guard, outbound SSRF DNS/CIDR block, Lua rate limit |
-| **Security & Ops** | `GET /audit-logs`, `PATCH /members/:userId/role`, `GET /health/live`, `GET /health/ready`, `GET /metrics` | Append-only DB grants on `audit_logs`, Pub/Sub RBAC invalidation, VPC-scoped Prometheus |
+| Domain                   | Endpoints                                                                                                                                                     | Key Protections                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Auth & OAuth2**        | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/oauth/:provider/start\|callback`, `POST /oauth/token`, `GET /.well-known/jwks.json` | 5 req/min/IP login limit, PKCE + `nonce`, refresh `family_id` reuse revocation                |
+| **Tickets & AI**         | `GET /tickets`, `POST /tickets`, `PATCH /tickets/:id`, `POST /tenants/:tid/tickets/:id/ai-triage/stream`                                                      | PostgreSQL RLS, `Idempotency-Key` (24h), `If-Match` version lock (`409`), per-tenant AI quota |
+| **Knowledge & RAG**      | `POST /kb/documents`, `GET /kb/documents`, `POST /kb/search-debug`                                                                                            | BullMQ async `kb-indexing`, mandatory pre-filtered `tenantId` vector + BM25 RRF               |
+| **Webhooks & Telemetry** | `POST /webhooks/inbound/:source`, `GET\|POST /webhooks`, `POST /webhooks/deliveries/:id/replay`, `GET /telemetry/overview`, `POST /telemetry/events`          | Raw-body HMAC-SHA256 + `300s` replay guard, outbound SSRF DNS/CIDR block, Lua rate limit      |
+| **Security & Ops**       | `GET /audit-logs`, `PATCH /members/:userId/role`, `GET /health/live`, `GET /health/ready`, `GET /metrics`                                                     | Append-only DB grants on `audit_logs`, Pub/Sub RBAC invalidation, VPC-scoped Prometheus       |
 
 ---
 
 ## 9. Testing Pyramid, Observability & SLOs
 
 ### Automated Verification Strategy (Vitest + Testcontainers + Supertest + Playwright)
+
 - **Unit (`tests/unit`):** RBAC matrix, RS256 `kid` rotation & refresh reuse detection, HMAC-SHA256 verification, SSRF CIDR/DNS edge cases, Luhn PII redactor, Zod AI output validator & escalation threshold engine.
 - **Integration & Concurrency (`tests/integration` via real PostgreSQL + Redis + MongoDB containers):**
   - Negative cross-tenant RLS isolation probes (Tenant A tokens against Tenant B UUIDs across every endpoint).
@@ -282,6 +304,7 @@ Auto-generated directly from runtime Zod schemas via `@asteasolutions/zod-to-ope
 - **Real-Time & Contract (`tests/realtime`, `tests/contract`, `tests/e2e`):** Socket.io JWT rejection & cross-tenant room leak assertions, `Supertest` OpenAPI schema conformance check, and Playwright critical-path E2E smoke suite.
 
 ### Structured Logging, Metrics & SLO Targets
+
 - **Pino JSON Logs:** Propagates `X-Correlation-ID` across API -> BullMQ jobs -> outbound webhooks; strips secrets (`authorization`, `cookie`, `password`, `client_secret`, `signingSecret`) and raw PII.
 - **Prometheus (`/metrics`):** `pulsedesk_http_request_duration_seconds`, `pulsedesk_ws_active_connections`, `pulsedesk_bullmq_jobs_total`, `pulsedesk_ai_tokens_total`, `pulsedesk_ai_latency_seconds`, `pulsedesk_auth_refresh_reuse_detected_total`.
 - **Service Level Objectives:**
@@ -296,11 +319,12 @@ Auto-generated directly from runtime Zod schemas via `@asteasolutions/zod-to-ope
 
 - **Local / Staging (`compose.yaml`):** Nginx reverse proxy (`/api` + `/socket.io` -> `api`, `/` -> `web`), multi-stage non-root `node:22-alpine` containers (`web`, `api`, `worker`), `postgres:16`, `mongo:7`, `redis:7-alpine`, `prometheus`, and `grafana`.
 - **AWS Cloud Architecture:** Route53 + CloudFront + AWS WAF -> Application Load Balancer -> Private-subnet **ECS Fargate** (`pulsedesk-web`, `pulsedesk-api`, `pulsedesk-worker` autoscaled on BullMQ queue depth) -> **RDS PostgreSQL (Multi-AZ)** + **MongoDB Atlas** + **ElastiCache Redis (Multi-AZ, TLS)** + **S3 (SSE-KMS)** + **Secrets Manager** (OIDC IAM roles, zero static AWS keys).
-- **GitHub Actions (`.github/workflows/ci-cd.yml`):**
-  1. `quality-and-security`: ESLint, `tsc --noEmit`, `gitleaks`, `npm audit --audit-level=high`
-  2. `test-pyramid`: Vitest unit + Testcontainers Postgres/Redis/MongoDB integration/concurrency + Socket.io isolation + OpenAPI contract + Playwright smoke
-  3. `build-scan-push`: Multi-stage Docker build + Trivy (`HIGH,CRITICAL` gate) -> ECR push via AWS OIDC
-  4. `deploy`: Staging `/api/v1/health/ready` gate -> `prisma migrate deploy` -> rolling ECS Fargate production deploy
+- **GitHub Actions (`.github/workflows/`):**
+  1. `quality-and-supply-chain`: Prettier format check, ESLint, `tsc --noEmit`, workspace build, runtime `npm audit` supply-chain gate, Gitleaks secret scan, Dockerfile Buildx `--check`, Terraform `fmt`/`validate`, and `kubeconform` strict K8s validation
+  2. `test-pyramid`: PostgreSQL 16 + MongoDB 7 + Redis 7 service containers -> Prisma migrate & seed -> `npm run test:all` (unit, AI golden evals, OpenAPI contract, Socket.io isolation, PostgreSQL RLS concurrency)
+  3. `e2e-playwright`: Full running stack (`api` + `worker` + `web` standalone) -> Playwright E2E smoke & RBAC verification with failure report artifacts
+  4. `container-build-scan-push`: Matrix multi-stage Docker builds (`api`, `worker`, `web`), Trivy `HIGH,CRITICAL` gate + SARIF upload, SBOM/provenance generation, and GHCR push
+  5. `deploy` + `codeql.yml` + `release.yml`: Environment-gated staging/production OIDC rollout, weekly CodeQL static security scans, and tag-driven GitHub Releases
 
 ---
 
@@ -326,30 +350,31 @@ PulseDesk-AI/
 └── README.md
 ```
 
-### Planned Local Quickstart
+### Local Quickstart
+
 ```bash
 # 1. Configure environment secrets (JWT RSA keys, DB/Redis URIs, LLM provider key, HMAC master secret)
 cp .env.example .env
 
-# 2. Boot infrastructure (PostgreSQL, MongoDB, Redis, Prometheus, Grafana) + services
-docker compose up --build -d
+# 2. Install dependencies & boot infrastructure + services
+npm ci && docker compose up --build -d
 
 # 3. Apply relational schema, PostgreSQL RLS policies, & MongoDB compound/TTL indexes
-npm run db:migrate && npm run db:seed
+npm run db:generate && npm run db:migrate && npm run db:seed
 
-# 4. Run full verification pyramid (unit + concurrency + Socket.io + OpenAPI contract)
-npm test
+# 4. Run full verification pyramid (unit + AI evals + concurrency/RLS + Socket.io + OpenAPI contract + E2E)
+npm run test:all && npm run test:e2e
 ```
 
 ---
 
 ## 12. 30-Second Hiring Manager Verification Matrix
 
-| Evaluation Window | Target Proof in Repository | Verified Dec 2026 Naukri Demand Signal |
-|---|---|---|
-| **0–5s** | Next.js App Router SSR telemetry + live triage console | **74.3%** Full-Stack Dashboards (`91.1%` Fullstack, **89.1%** React, **82.3%** Node.js) |
-| **5–10s** | PostgreSQL RLS + RS256 rotation/reuse detection + OIDC PKCE + RBAC | **40.8%** Multi-Tenant Auth/RBAC/Security (`43.6%` Fullstack, **37.2%** Backend) |
-| **10–15s** | Auto-generated OpenAPI 3.1 Swagger docs + OWASP Top 10 table | **55.3%** Scalable REST/Microservices (`44.7%` 3rd-party APIs & Webhooks) |
-| **15–20s** | MongoDB Hybrid RAG + Zod LLM Guardrails + BullMQ DLQ + Socket.io | **40.2%** MongoDB, **30.8%** Backend GenAI/LLM, **24.4%** Backend Async Queues, **20.1%** Real-Time |
-| **20–25s** | Concurrency (`If-Match` / reuse / idempotency) & RLS negative tests | **25.1%** Automated Testing, Monitoring & Logging (**28.2%** Backend) |
-| **25–30s** | Non-root Alpine Dockerfiles, AWS ECS/RDS/ElastiCache & Trivy CI/CD | **67.0%** Cloud-Native Deployment (**52.0%** AWS, **31.8%** CI/CD, **27.9%** Docker) |
+| Evaluation Window | Target Proof in Repository                                          | Verified Dec 2026 Naukri Demand Signal                                                              |
+| ----------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **0–5s**          | Next.js App Router SSR telemetry + live triage console              | **74.3%** Full-Stack Dashboards (`91.1%` Fullstack, **89.1%** React, **82.3%** Node.js)             |
+| **5–10s**         | PostgreSQL RLS + RS256 rotation/reuse detection + OIDC PKCE + RBAC  | **40.8%** Multi-Tenant Auth/RBAC/Security (`43.6%` Fullstack, **37.2%** Backend)                    |
+| **10–15s**        | Auto-generated OpenAPI 3.1 Swagger docs + OWASP Top 10 table        | **55.3%** Scalable REST/Microservices (`44.7%` 3rd-party APIs & Webhooks)                           |
+| **15–20s**        | MongoDB Hybrid RAG + Zod LLM Guardrails + BullMQ DLQ + Socket.io    | **40.2%** MongoDB, **30.8%** Backend GenAI/LLM, **24.4%** Backend Async Queues, **20.1%** Real-Time |
+| **20–25s**        | Concurrency (`If-Match` / reuse / idempotency) & RLS negative tests | **25.1%** Automated Testing, Monitoring & Logging (**28.2%** Backend)                               |
+| **25–30s**        | Non-root Alpine Dockerfiles, AWS ECS/RDS/ElastiCache & Trivy CI/CD  | **67.0%** Cloud-Native Deployment (**52.0%** AWS, **31.8%** CI/CD, **27.9%** Docker)                |
