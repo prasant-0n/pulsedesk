@@ -18,7 +18,7 @@
     "dev:worker": "npm run dev --workspace=@pulsedesk/worker",
     "dev:web": "npm run dev --workspace=@pulsedesk/web",
     "build": "npm run build --workspace=@pulsedesk/shared && npm run build --workspace=@pulsedesk/db && npm run build --workspace=@pulsedesk/api && npm run build --workspace=@pulsedesk/worker && npm run build --workspace=@pulsedesk/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run db:generate && npm run build --workspace=@pulsedesk/shared && npm run build --workspace=@pulsedesk/db && npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",

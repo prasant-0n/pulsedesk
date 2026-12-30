@@ -54,11 +54,11 @@ jobs:
       - name: Lint codebase
         run: npm run lint
 
-      - name: Typecheck workspaces
-        run: npm run typecheck
-
       - name: Build workspaces
         run: npm run build
+
+      - name: Typecheck workspaces
+        run: npm run typecheck
 
       - name: Production runtime dependency audit gate
         run: |
