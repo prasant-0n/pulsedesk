@@ -7,7 +7,7 @@ let apiProc: ChildProcess | undefined;
 
 describe('Phase 7 Contract: OpenAPI 3.1 & RFC 9457 Conformance', () => {
   beforeAll(async () => {
-    apiProc = spawn('node', ['--env-file=.env', 'apps/api/dist/main.js'], {
+    apiProc = spawn('node', ['--env-file-if-exists=.env', 'apps/api/dist/main.js'], {
       env: { ...process.env, PORT: '4103' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

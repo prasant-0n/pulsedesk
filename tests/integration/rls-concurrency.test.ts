@@ -47,7 +47,7 @@ describe('Phase 7 Integration: PostgreSQL RLS & Concurrency Races', () => {
   const createdUserIds: string[] = [];
 
   beforeAll(async () => {
-    apiProc = spawn('node', ['--env-file=.env', 'apps/api/dist/main.js'], {
+    apiProc = spawn('node', ['--env-file-if-exists=.env', 'apps/api/dist/main.js'], {
       env: { ...process.env, PORT: '4101' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

@@ -44,7 +44,7 @@ describe('Phase 7 Real-Time: Socket.io Auth & Cross-Tenant Room Isolation', () =
   const userIds: string[] = [];
 
   beforeAll(async () => {
-    apiProc = spawn('node', ['--env-file=.env', 'apps/api/dist/main.js'], {
+    apiProc = spawn('node', ['--env-file-if-exists=.env', 'apps/api/dist/main.js'], {
       env: { ...process.env, PORT: '4102' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
