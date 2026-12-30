@@ -409,7 +409,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
       - name: Trivy vulnerability scan (HIGH/CRITICAL gate)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: pulsedesk-${{ matrix.service }}:${{ github.sha }}
           format: table
@@ -419,7 +419,7 @@ jobs:
 
       - name: Generate Trivy SARIF report
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: pulsedesk-${{ matrix.service }}:${{ github.sha }}
           format: sarif
