@@ -1,0 +1,43 @@
+name: Bug Report
+description: Report a defect in PulseDesk AI API, Worker, Web, or Infrastructure
+title: '[Bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide clear reproduction steps so maintainers can triage and fix this quickly.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - API (@pulsedesk/api)
+        - Worker (@pulsedesk/worker)
+        - Web Console (@pulsedesk/web)
+        - Database & RLS (@pulsedesk/db)
+        - Infrastructure / CI/CD
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Concise description of the observed bug vs expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start services via `docker compose up`
+        2. Send request to `/api/v1/...`
+        3. Observe error...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or correlation ID
+      render: shell

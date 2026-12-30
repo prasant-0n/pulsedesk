@@ -1,0 +1,17 @@
+# Default owners for PulseDesk AI
+* @prasant-0n
+
+# Infrastructure, CI/CD, and security gates
+/.github/ @prasant-0n
+/infra/ @prasant-0n
+/compose.yaml @prasant-0n
+
+# Database schema, RLS migrations, and multi-tenant isolation
+/packages/db/ @prasant-0n
+
+# Backend API & worker services
+/apps/api/ @prasant-0n
+/apps/worker/ @prasant-0n
+
+# Frontend console
+/apps/web/ @prasant-0n

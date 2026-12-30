@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new capability or architectural improvement for PulseDesk AI
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What operational or customer problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the API, UI, queue, or infrastructure design.
+    validations:
+      required: true
+  - type: textarea
+    id: security_tenancy
+    attributes:
+      label: Multi-Tenancy & Security Considerations
+      description: How does this preserve tenant isolation, RLS, and least privilege?
