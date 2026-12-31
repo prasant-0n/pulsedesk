@@ -14,7 +14,7 @@
     "@pulsedesk/db": "*",
     "@pulsedesk/shared": "*",
     "@socket.io/redis-emitter": "^5.1.0",
-    "bullmq": "^5.53.0",
+    "bullmq": "^6.9.3",
     "ioredis": "^5.6.1",
     "pino": "^9.6.0"
   },

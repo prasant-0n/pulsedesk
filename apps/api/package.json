@@ -21,7 +21,7 @@
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
     "argon2": "^0.45.3",
-    "bullmq": "^5.81.6",
+    "bullmq": "^6.9.3",
     "cookie-parser": "^1.4.7",
     "helmet": "^8.1.0",
     "ioredis": "^5.11.1",
